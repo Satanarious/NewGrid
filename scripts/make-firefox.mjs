@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, copyFileSync, cpSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { zipDirectory } from './zip.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
@@ -52,8 +52,8 @@ rmSync(join(staged, 'icons', 'chrome_web_store.png'), { force: true });
 mkdirSync(OUT_DIR, { recursive: true });
 const zipPath = join(OUT_DIR, `NewGrid-${VERSION}-firefox.zip`);
 rmSync(zipPath, { force: true });
-// bsdtar (shipped with Windows) writes a forward-slash zip with no top-level folder, like the Chrome package.
-execFileSync('tar', ['-a', '-cf', zipPath, '-C', staged, 'manifest.json', 'background.js', 'default.json', 'shared', 'newtab', 'popup', 'icons', 'fonts']);
+// Standards-compliant ZIP with forward slashes and no top-level folder.
+zipDirectory(staged, zipPath);
 copyFileSync(zipPath, join(OUT_DIR, `NewGrid-${VERSION}-firefox.xpi`));
 
 console.log(`built release/NewGrid-${VERSION}-firefox.zip and .xpi (gecko id ${GECKO_ID})`);

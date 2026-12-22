@@ -11,13 +11,14 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash, createPublicKey } from 'node:crypto';
+import { extractZip } from './zip.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8')).version;
 const OUT = join(root, 'release');
 
 const chromePath = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const pemPath = process.env.NEWGRID_PEM || 'C:\\Users\\satya\\NewGrid-keys\\newgrid.pem';
+const pemPath = process.env.NEWGRID_PEM || join(root, '.keys', 'newgrid.pem');
 const zipPath = join(OUT, `NewGrid-${VERSION}.zip`);
 
 if (!existsSync(chromePath)) {
@@ -36,7 +37,7 @@ if (!existsSync(zipPath)) {
 // Stage the zip contents, pack, and move the result next to it.
 const stage = mkdtempSync(join(tmpdir(), 'newgrid-crx-'));
 try {
-  spawnSync('tar', ['-xf', zipPath, '-C', stage], { stdio: 'inherit' });
+  extractZip(zipPath, stage);
 
   // chrome.exe detaches from its launcher right away; poll for the CRX instead of waiting on the process.
   spawnSync(chromePath, [`--pack-extension=${stage}`, `--pack-extension-key=${pemPath}`, '--no-message-box'], { stdio: 'ignore' });

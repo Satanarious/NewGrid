@@ -1,0 +1,34 @@
+version: v2
+title: NewGrid Chrome Web Store Marquee Promo Tile
+size: [1400, 560]
+customFonts:
+  - family: Outfit
+    src: "https://fonts.googleapis.com/css2?family=Outfit"
+  - family: Inter
+    src: "https://fonts.googleapis.com/css2?family=Inter"
+theme:
+  colors:
+    canvas: "#080D1A"
+    surface: "#15142B"
+    text: "#F6F8FF"
+    muted: "#A6B3CC"
+    accent: "#B9A7FF"
+  textStyles:
+    brand:
+      fontFamily: Outfit
+      fontSize: 29
+      bold: true
+      color: "$text"
+    headline:
+      fontFamily: Outfit
+      fontSize: 48
+      bold: true
+      color: "$text"
+      lineHeight: 1.06
+    body:
+      fontFamily: Inter
+      fontSize: 17
+      color: "$muted"
+      lineHeight: 1.5
+pages:
+  - pages/marquee-promo.page

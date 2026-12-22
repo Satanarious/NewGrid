@@ -1,11 +1,19 @@
 import { state, hooks, loadAll, listenForChanges, saveSearch } from './context.js';
 import { renderGrid, bindGrid, goToPage, turnPage, openEditor, closeFolder } from './grid.js';
 import { closeIconEditor } from './icon-editor.js';
-import { bindDrawerShell, closeDrawer, isDrawerOpen, refreshWallpaperCard } from './drawer.js';
+import { bindDrawerShell, closeDrawer, isDrawerOpen, refreshWallpaperCard, refreshThemesCard } from './drawer.js';
 import { $, esc, html, hasChromeSearch } from '../../shared/util.js';
 import { allEngines, findEngine, availableTypes, engineTemplate, buildSearchUrl, SEARCH_TYPE_LABELS, DEFAULT_ENGINE_UUID } from '../../shared/search.js';
 import { effectiveLayout } from '../../shared/settings.js';
 import { initWallpaper, renderWallpaper, autoSwitchIfDue } from './wallpaper.js';
+import { getActiveTheme, isDarkTheme } from '../../shared/themes.js';
+import { bindPaletteStudio } from './palette-studio.js';
+import { initLivingWallpaper, syncLivingWallpaper } from './living.js';
+import { bindWorkspaces, renderWorkspaces } from './workspaces-ui.js';
+import { bindLaterShelf, renderLaterShelf } from './later-ui.js';
+import { bindCommandPalette } from './command.js';
+import { bindInsights, renderInsights } from './insights-ui.js';
+import { showReleaseNotes } from './release-notes.js';
 
 const DRAFT_KEY = 'search-input-draft';
 const EASING = {
@@ -15,7 +23,20 @@ const EASING = {
 };
 let searchType = 'html';
 
+function paintTheme(theme, preview = false) {
+  const root = document.documentElement;
+  for (const [key, value] of Object.entries(theme.colors)) root.style.setProperty(`--theme-${key}`, value);
+  root.style.colorScheme = isDarkTheme(theme) ? 'dark' : 'light';
+  root.dataset.theme = theme.id;
+  document.body.classList.toggle('light-theme', !isDarkTheme(theme));
+  if (preview) {
+    root.style.setProperty('--font-color', theme.colors.text);
+    if (state.wallpaper?.mode === 'color') $('#wallpaper').style.backgroundColor = theme.colors.canvas;
+  }
+}
+
 function renderStyle() {
+  paintTheme(getActiveTheme(state.theme));
   const s = state.setting;
   const layout = effectiveLayout(s);
   const root = document.documentElement;
@@ -170,6 +191,13 @@ function bindChrome() {
     if (e.target !== ov) return;
     if (ov.id === 'overlay-folder') closeFolder();
   }));
+  document.addEventListener('newgrid-theme-preview', (event) => {
+    if (event.detail) paintTheme(event.detail, true);
+    else {
+      renderStyle();
+      renderWallpaper();
+    }
+  });
 }
 
 function startAnimation() {
@@ -195,8 +223,20 @@ async function boot() {
     refreshWallpaperCard();
   };
   hooks.renderSearch = renderSearch;
+  hooks.refreshThemes = refreshThemesCard;
+  hooks.renderLiving = syncLivingWallpaper;
+  hooks.renderWorkspaces = renderWorkspaces;
+  hooks.renderLater = renderLaterShelf;
+  hooks.renderBadges = renderLaterShelf;
+  hooks.renderInsights = renderInsights;
 
   initWallpaper();
+  initLivingWallpaper();
+  bindPaletteStudio();
+  bindWorkspaces();
+  bindLaterShelf();
+  bindCommandPalette();
+  bindInsights();
   bindGrid();
   bindDrawerShell();
   bindSearch();
@@ -205,6 +245,7 @@ async function boot() {
   renderAll();
   startAnimation();
   autoSwitchIfDue();
+  showReleaseNotes().catch((error) => console.error('Could not show release highlights', error));
 }
 
 boot().catch((err) => {

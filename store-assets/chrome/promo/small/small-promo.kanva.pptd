@@ -1,0 +1,34 @@
+version: v2
+title: NewGrid Chrome Web Store Small Promo Tile
+size: [440, 280]
+customFonts:
+  - family: Outfit
+    src: "https://fonts.googleapis.com/css2?family=Outfit"
+  - family: Inter
+    src: "https://fonts.googleapis.com/css2?family=Inter"
+theme:
+  colors:
+    canvas: "#080D1A"
+    surface: "#15142B"
+    text: "#F6F8FF"
+    muted: "#A6B3CC"
+    accent: "#B9A7FF"
+  textStyles:
+    brand:
+      fontFamily: Outfit
+      fontSize: 23
+      bold: true
+      color: "$text"
+    headline:
+      fontFamily: Outfit
+      fontSize: 28
+      bold: true
+      color: "$text"
+      lineHeight: 1.05
+    body:
+      fontFamily: Inter
+      fontSize: 11
+      color: "$muted"
+      lineHeight: 1.45
+pages:
+  - pages/small-promo.page

@@ -1,0 +1,166 @@
+pageType: content
+background:
+  type: gradient
+  gradientType: linear
+  angle: 125
+  stops:
+    - {position: 0, color: "$canvas"}
+    - {position: 1, color: "$surface"}
+elements:
+  - elementId: accent-aura
+    elementType: shape
+    bounds: [170, -120, 400, 400]
+    shapeName: ellipse
+    fill:
+      type: gradient
+      gradientType: radial
+      stops:
+        - {position: 0, color: "#B9A7FF28"}
+        - {position: 1, color: "#B9A7FF00"}
+  - elementId: blue-aura
+    elementType: shape
+    bounds: [-150, 140, 300, 250]
+    shapeName: ellipse
+    fill:
+      type: gradient
+      gradientType: radial
+      stops:
+        - {position: 0, color: "#284C8C26"}
+        - {position: 1, color: "#284C8C00"}
+  - elementId: grid-v1
+    elementType: shape
+    bounds: [40, 0, 1, 280]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v2
+    elementType: shape
+    bounds: [100, 0, 1, 280]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v3
+    elementType: shape
+    bounds: [160, 0, 1, 280]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v4
+    elementType: shape
+    bounds: [220, 0, 1, 280]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v5
+    elementType: shape
+    bounds: [280, 0, 1, 280]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v6
+    elementType: shape
+    bounds: [340, 0, 1, 280]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v7
+    elementType: shape
+    bounds: [400, 0, 1, 280]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h1
+    elementType: shape
+    bounds: [0, 60, 440, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h2
+    elementType: shape
+    bounds: [0, 120, 440, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h3
+    elementType: shape
+    bounds: [0, 180, 440, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h4
+    elementType: shape
+    bounds: [0, 240, 440, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: product-grid
+    elementType: image
+    bounds: [206, 64, 300, 169]
+    rotation: -3
+    src: media/grid.png
+    fit: {mode: cover}
+    cropShape: {shapeName: roundRect, adjustments: [9000]}
+    border: {style: solid, width: 1, color: "#D5E1FF66"}
+    shadow: {blur: 20, color: "#00000099", offset: [0, 10]}
+  - elementId: brand-logo
+    elementType: image
+    bounds: [24, 24, 30, 30]
+    src: media/icon128.png
+    fit: {mode: contain}
+  - elementId: brand-name
+    elementType: text
+    bounds: [64, 24, 140, 32]
+    content:
+      style: "$brand"
+      align: [left, middle]
+      wrap: false
+      text: NewGrid
+  - elementId: eyebrow-dot
+    elementType: shape
+    bounds: [24, 73, 5, 5]
+    shapeName: ellipse
+    fill: {type: solid, color: "$accent"}
+  - elementId: eyebrow
+    elementType: text
+    bounds: [36, 68, 168, 14]
+    content:
+      fontFamily: Outfit
+      fontSize: 7.5
+      bold: true
+      letterSpacing: 1.05
+      color: "$accent"
+      align: [left, middle]
+      wrap: false
+      text: YOUR NEW TAB, REIMAGINED
+  - elementId: headline
+    elementType: text
+    bounds: [24, 91, 180, 66]
+    content:
+      style: "$headline"
+      align: [left, top]
+      wrap: false
+      text: |
+        Your new tab.
+        Entirely yours.
+  - elementId: supporting-copy
+    elementType: text
+    bounds: [24, 174, 174, 38]
+    content:
+      style: "$body"
+      align: [left, top]
+      text: |
+        Workspaces, themes
+        and a command palette.
+  - elementId: privacy-pill
+    elementType: shape
+    bounds: [24, 235, 122, 23]
+    shapeName: roundRect
+    adjustments: [50000]
+    fill: {type: solid, color: "#FFFFFF0A"}
+    border: {style: solid, width: 1, color: "#FFFFFF1F"}
+  - elementId: privacy-dot
+    elementType: shape
+    bounds: [34, 244, 5, 5]
+    shapeName: ellipse
+    fill: {type: solid, color: "#7DE2D1"}
+  - elementId: privacy-copy
+    elementType: text
+    bounds: [45, 239, 94, 15]
+    content:
+      fontFamily: Outfit
+      fontSize: 7.5
+      bold: true
+      letterSpacing: 0.8
+      color: "#D4DEEF"
+      align: [left, middle]
+      wrap: false
+      text: LOCAL • PRIVATE

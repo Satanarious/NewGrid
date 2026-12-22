@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, copyFileSync, cpSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { zipDirectory } from './zip.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
@@ -21,7 +21,7 @@ mkdirSync(staged);
 for (const file of ['manifest.json', 'background.js', 'default.json', 'package.json', 'package-lock.json', 'LICENSE', 'README.md', 'PRIVACY.md']) {
   copyFileSync(join(root, file), join(staged, file));
 }
-for (const dir of ['shared', 'newtab', 'popup', 'fonts', 'scripts']) {
+for (const dir of ['shared', 'newtab', 'popup', 'fonts', 'scripts', 'tests']) {
   cpSync(join(root, dir), join(staged, dir), { recursive: true });
 }
 // Icons as shipped; the chrome-store-only README asset is excluded like in the xpi.
@@ -47,8 +47,7 @@ writeFileSync(
 mkdirSync(OUT_DIR, { recursive: true });
 const zipPath = join(OUT_DIR, `NewGrid-${VERSION}-firefox-source.zip`);
 rmSync(zipPath, { force: true });
-// Same tar trick as make-firefox.mjs: zip with forward slashes, no top-level folder? Keep
-// a top-level folder here so the archive unpacks tidily.
-execFileSync('tar', ['-a', '-cf', zipPath, '-C', stage, 'NewGrid']);
+// Keep one top-level NewGrid folder so the source archive unpacks tidily.
+zipDirectory(stage, zipPath);
 
 console.log(`built release/NewGrid-${VERSION}-firefox-source.zip`);

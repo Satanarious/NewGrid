@@ -1,0 +1,46 @@
+export const DEFAULT_WALLPAPER = {
+  mode: 'color',
+  color: '#2d3142',
+  library: [],
+  index: 0,
+  switchType: 'none',
+  lastSwitch: 0,
+  living: { enabled: false, intensity: 0.35, ambience: 'drift' },
+};
+
+const AMBIENCES = new Set(['drift', 'aurora', 'particles']);
+const SWITCHES = new Set(['none', 'hour', '12h', 'day', 'open']);
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function normalizeLibraryItem(item) {
+  if (!item || typeof item !== 'object' || typeof item.id !== 'string') return null;
+  if (!['image', 'video'].includes(item.kind)) return null;
+  if (item.source === 'url') {
+    if (typeof item.url !== 'string' || !/^(https?:\/\/|data:(?:image|video)\/)/i.test(item.url)) return null;
+    return { id: item.id, name: String(item.name || 'Wallpaper').slice(0, 160), kind: item.kind, source: 'url', url: item.url };
+  }
+  if (item.source === 'file' && typeof item.key === 'string') {
+    return { id: item.id, name: String(item.name || 'Wallpaper').slice(0, 160), kind: item.kind, source: 'file', key: item.key };
+  }
+  return null;
+}
+
+export function normalizeWallpaper(value = {}) {
+  const input = value && typeof value === 'object' ? value : {};
+  const library = Array.isArray(input.library) ? input.library.map(normalizeLibraryItem).filter(Boolean).slice(0, 100) : [];
+  const requestedIndex = Number.isInteger(input.index) ? input.index : 0;
+  const living = input.living && typeof input.living === 'object' ? input.living : {};
+  return {
+    mode: input.mode === 'library' && library.length ? 'library' : 'color',
+    color: HEX.test(input.color) ? input.color : DEFAULT_WALLPAPER.color,
+    library,
+    index: library.length ? Math.max(0, Math.min(requestedIndex, library.length - 1)) : 0,
+    switchType: SWITCHES.has(input.switchType) ? input.switchType : 'none',
+    lastSwitch: Number.isFinite(input.lastSwitch) ? Math.max(0, input.lastSwitch) : 0,
+    living: {
+      enabled: living.enabled === true,
+      intensity: Number.isFinite(living.intensity) ? Math.max(0.1, Math.min(1, living.intensity)) : 0.35,
+      ambience: AMBIENCES.has(living.ambience) ? living.ambience : 'drift',
+    },
+  };
+}

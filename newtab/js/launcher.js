@@ -1,9 +1,11 @@
 import { state } from './context.js';
 import { isNewGridTarget, toast } from '../../shared/util.js';
 import { openDrawer } from './drawer.js';
+import { trackLaunch } from './insights-tracker.js';
 
-export function openTarget(item, event = {}) {
+export async function openTarget(item, event = {}) {
   const target = item.target || '';
+  await trackLaunch(item);
 
   if (target.startsWith('chrome-app://')) {
     const id = target.slice('chrome-app://'.length);

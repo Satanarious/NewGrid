@@ -168,10 +168,11 @@ function updatePages() {
   const track = $('#site-items');
   if (!track) return;
   const anim = TRANSITIONS[state.setting.layout.easing] ? state.setting.layout.easing : 'linear';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   track.querySelectorAll('.page').forEach((page) => {
     const d = Number(page.dataset.page) - state.currentPage;
-    const look = pageLook(anim, d);
-    page.style.transition = TRANSITIONS[anim];
+    const look = reducedMotion ? { transform: 'none', opacity: d === 0 ? 1 : 0 } : pageLook(anim, d);
+    page.style.transition = reducedMotion ? 'opacity 0.15s ease-out' : TRANSITIONS[anim];
     page.style.transform = look.transform;
     page.style.opacity = look.opacity;
     page.style.filter = look.filter || '';

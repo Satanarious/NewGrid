@@ -2,32 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>NewGrid</title>
-  <style>
-    @font-face { font-family: 'Outfit'; src: url('../fonts/Outfit.ttf') format('truetype'); font-weight: 100 900; }
-    @font-face { font-family: 'Inter'; src: url('../fonts/Inter.ttf') format('truetype'); font-weight: 100 900; }
-    body { width: 300px; margin: 0; padding: 14px; font: 13px 'Inter', system-ui, sans-serif; background: #2f3447; color: #ddd; }
-    h1, button { font-family: 'Outfit', system-ui, sans-serif; }
-    h1 { font-size: 15px; margin: 0 0 10px; }
-    label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-    input, select { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px; padding: 6px 8px; color: inherit; font: inherit; }
-    button { padding: 7px 12px; border-radius: 6px; background: #4a90e2; color: #fff; border: 0; cursor: pointer; }
-    button.secondary { background: rgba(255, 255, 255, 0.12); }
-    .row { display: flex; gap: 8px; justify-content: space-between; align-items: center; }
-    #status { min-height: 16px; margin-top: 8px; opacity: 0.85; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add to NewGrid</title>
+  <link rel="icon" href="../icons/icon128.png">
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>Add this page</h1>
-  <form id="add-form">
-    <label>Name <input id="name" required></label>
-    <label>URL <input id="url" required></label>
-    <div class="row">
-      <button type="submit">Add to NewGrid</button>
-      <button type="button" id="open-newtab" class="secondary">Open new tab</button>
+  <header class="popup-head">
+    <img class="brand-icon" src="../icons/icon128.png" alt="" width="34" height="34">
+    <div>
+      <h1>Add to NewGrid</h1>
+      <p id="current-host">Current website</p>
     </div>
-  </form>
-  <div id="status" role="status"></div>
+  </header>
+
+  <main>
+    <section class="shortcut-preview" aria-label="Shortcut preview">
+      <div id="icon-preview" class="icon-preview">
+        <img id="preview-image" class="hide" alt="">
+        <span id="preview-letter">N</span>
+      </div>
+      <div class="preview-copy">
+        <strong id="preview-name">Your shortcut</strong>
+        <span>Live grid preview</span>
+      </div>
+    </section>
+
+    <form id="add-form" novalidate>
+      <label class="field-label" for="name">Shortcut name</label>
+      <input id="name" name="name" maxlength="80" autocomplete="off" required>
+
+      <label class="field-label" for="url">Website URL</label>
+      <input id="url" name="url" type="url" inputmode="url" autocomplete="off" required>
+      <p id="duplicate-note" class="note warning hide">This page is already in your grid. You can add it again if you want.</p>
+
+      <div class="icon-heading">
+        <span class="field-label">Shortcut icon</span>
+        <button type="button" id="reset-icon" class="text-button">Reset</button>
+      </div>
+      <div class="icon-source-row">
+        <input id="icon-url" type="url" inputmode="url" placeholder="Paste an image link" aria-label="Icon image link">
+        <button type="button" id="use-icon-link" class="secondary">Use link</button>
+      </div>
+      <div class="icon-tools">
+        <label class="file-button">Upload image<input type="file" id="icon-file" accept="image/*" hidden></label>
+        <button type="button" id="use-letter" class="text-button">Use letter instead</button>
+      </div>
+      <p class="note">Auto-detected when available. Images are stored locally with your shortcut.</p>
+
+      <div class="customization-row">
+        <label>Tile colour<input type="color" id="bg-color" value="#64748b" aria-label="Tile background colour"></label>
+        <label>Fallback letters<input id="icon-letter" maxlength="2" autocomplete="off" aria-label="Fallback icon letters"></label>
+      </div>
+
+      <label class="open-after"><input type="checkbox" id="open-after">Open NewGrid after adding</label>
+      <button type="submit" id="add-button" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Add to NewGrid</span>
+      </button>
+      <div class="popup-later-actions"><select id="popup-later-reminder" aria-label="Later Shelf reminder"><option value="none">No reminder</option><option value="tomorrow">Remind tomorrow</option><option value="weekend">Remind this weekend</option><option value="next-week">Remind next week</option></select><button type="button" id="later-button" class="secondary">Save for later</button></div>
+      <div id="status" role="status" aria-live="polite"></div>
+    </form>
+  </main>
+
+  <footer>
+    <span>Saved on this device</span>
+    <button type="button" id="open-newtab" class="text-button">Open NewGrid</button>
+  </footer>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

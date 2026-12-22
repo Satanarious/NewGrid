@@ -1,13 +1,15 @@
 {
   "name": "newgrid",
-  "version": "1.0.10",
+  "version": "1.1.0",
   "private": true,
   "description": "Local-only rebuild of the NewGrid feature set (no accounts, sync or cloud).",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/sites.test.mjs",
+    "dev": "node scripts/dev-server.mjs",
+    "test": "node --test tests/sites.test.mjs tests/features.test.mjs",
+    "test:power": "node tests/e2e-power-features.mjs",
     "icons": "node scripts/make-icons.mjs",
-    "check": "node --check background.js && node --check shared/sites.js && node --check shared/settings.js && node --check shared/search.js && node --check shared/icons.js && node --check newtab/js/app.js && node --check newtab/js/grid.js && node --check newtab/js/drawer.js && node --check newtab/js/icon-editor.js && node --check newtab/js/wallpaper.js && node --check newtab/js/launcher.js && node --check newtab/js/context.js && node --check newtab/js/confirm.js && node --check popup/popup.js"
+    "check": "node --check background.js && node --check shared/sites.js && node --check shared/settings.js && node --check shared/search.js && node --check shared/themes.js && node --check shared/icons.js && node --check shared/workspaces.js && node --check shared/wallpaper.js && node --check shared/later.js && node --check shared/insights.js && node --check shared/boards.js && node --check shared/palette.js && node --check shared/commands.js && node --check newtab/js/app.js && node --check newtab/js/grid.js && node --check newtab/js/drawer.js && node --check newtab/js/icon-editor.js && node --check newtab/js/wallpaper.js && node --check newtab/js/launcher.js && node --check newtab/js/context.js && node --check newtab/js/confirm.js && node --check newtab/js/palette-studio.js && node --check newtab/js/living.js && node --check newtab/js/workspaces-ui.js && node --check newtab/js/boards-ui.js && node --check newtab/js/command.js && node --check newtab/js/later-store.js && node --check newtab/js/later-ui.js && node --check newtab/js/insights-tracker.js && node --check newtab/js/insights-ui.js && node --check newtab/js/release-notes.js && node --check popup/popup.js && node --check scripts/dev-server.mjs"
   },
   "license": "MIT",
   "devDependencies": {

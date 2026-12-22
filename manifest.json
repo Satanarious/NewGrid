@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "NewGrid",
-  "version": "1.0.10",
-  "description": "Local-only new tab page with icon folders, search, wallpapers and backup. No accounts, just you and your privacy.",
+  "version": "1.1.0",
+  "description": "A private, local-first new tab with workspaces, themes, living wallpapers, a command palette and reading reminders.",
   "minimum_chrome_version": "105",
   "chrome_url_overrides": {
     "newtab": "newtab/index.html"

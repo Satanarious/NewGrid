@@ -1,15 +1,24 @@
 import { STORE_KEYS, DEFAULT_SEARCH } from '../../shared/defaults.js';
 import { read, write } from '../../shared/storage.js';
-import { state, saveSetting, saveSearch, saveWallpaper, savePages } from './context.js';
+import { state, saveSetting, saveSearch, saveWallpaper, savePages, saveTheme } from './context.js';
 import { applyChange, getPath, mergeSetting, effectiveLayout } from '../../shared/settings.js';
 import { esc, html, $, toast, downloadText } from '../../shared/util.js';
 import { isValidTemplate } from '../../shared/search.js';
 import { addSite } from '../../shared/sites.js';
 import { confirmDialog, alertDialog } from './confirm.js';
 import {
+  BUILTIN_THEMES, DEFAULT_THEME_STATE, THEME_COLOR_FIELDS, THEME_FORMAT, THEME_VERSION,
+  getActiveTheme, mergeThemeStates, normalizeCustomTheme, normalizeThemeState,
+} from '../../shared/themes.js';
+import {
   sourceFor, addWallpaperFile, addWallpaperUrl, removeWallpaper,
   useWallpaper, setColor, nextWallpaper, downloadCurrent,
 } from './wallpaper.js';
+import { openPaletteGenerator } from './palette-studio.js';
+import { boardCard, bindBoardCard } from './boards-ui.js';
+import { mergeWorkspaceStores } from '../../shared/workspaces.js';
+import { mergeLaterStates } from '../../shared/later.js';
+import { mergeInsights } from '../../shared/insights.js';
 
 const PALETTE = ['#2d3142', '#ffffff', '#f5a623', '#e74c3c', '#7ed321', '#4a90e2', '#50e3c2', '#bd10e0', '#9013fe', '#417505', '#4a4a4a', '#000000'];
 const SWITCH_OPTIONS = [['none', 'Off'], ['hour', 'Every hour'], ['12h', 'Every 12 hours'], ['day', 'Every 24 hours'], ['open', 'Each time a tab opens']];
@@ -95,8 +104,8 @@ const drawer = { open: false };
 
 export async function openDrawer(section) {
   drawer.open = true;
+  if (!$('#drawer .drawer-body').childNodes.length) renderDrawer();
   $('#drawer').classList.add('open');
- renderDrawer();
   if (section) {
     const el = $(section === 'wallpaper' ? '#sec-wallpaper' : `#${section}`, $('#drawer'));
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -148,7 +157,7 @@ function renderDrawer() {
       <h3>${esc(s.title)}</h3>
       ${s.items.map(controlHtml).join('')}
     </section>`).join('');
-  body.replaceChildren(html(`${sections}${wallpaperCard()}${engineCard()}${backupCard()}`));
+  body.replaceChildren(html(`${sections}${themeCard()}${wallpaperCard()}${boardCard()}${engineCard()}${backupCard()}`));
   bindDrawer(body);
   hydrateLibraryThumbs(body);
   body.scrollTop = keep;
@@ -164,6 +173,183 @@ export function refreshWallpaperCard() {
   const fresh = $('#sec-wallpaper', $('#drawer'));
   bindWallpaper(fresh);
   hydrateLibraryThumbs(fresh);
+}
+
+// ---- themes --------------------------------------------------------------
+
+function themePreviewStyle(theme) {
+  return ['canvas', 'surface', 'text', 'accent', 'search']
+    .map((key) => `--preview-${key}:${theme.colors[key]}`)
+    .join(';');
+}
+
+function themeChoice(theme) {
+  const active = state.theme.active === theme.id;
+  return `<div class="theme-item">
+    <button type="button" class="theme-card${active ? ' active' : ''}" data-theme="${esc(theme.id)}" aria-pressed="${active}" title="Apply ${esc(theme.name)}">
+      <span class="theme-preview" style="${esc(themePreviewStyle(theme))}" aria-hidden="true">
+        <span class="theme-preview-bar"></span>
+        <span class="theme-preview-dots"><i></i><i></i><i></i></span>
+      </span>
+      <span class="theme-name">${esc(theme.name)}</span>
+    </button>
+    ${theme.builtIn ? '' : `<div class="theme-item-actions"><button type="button" class="link" data-edit-theme="${esc(theme.id)}">Edit</button><button type="button" class="link danger" data-delete-theme="${esc(theme.id)}">Delete</button></div>`}
+  </div>`;
+}
+
+function themeCard() {
+  const active = getActiveTheme(state.theme);
+  const themes = [...BUILTIN_THEMES, ...state.theme.custom];
+  return `
+    <section class="card" id="sec-themes">
+      <h3>Themes</h3>
+      <p class="hint">Choose a complete interface palette, or make your own. Custom themes stay on this device and travel with your backups.</p>
+      <div class="theme-grid">${themes.map(themeChoice).join('')}</div>
+      <details class="theme-builder" id="theme-builder">
+        <summary>Create a custom theme</summary>
+        <form id="theme-form" class="theme-form" data-edit-id="">
+          <label>Theme name<input name="themeName" maxlength="32" placeholder="My theme" required></label>
+          <div class="theme-color-grid">
+            ${THEME_COLOR_FIELDS.map(([key, label]) => `<label class="theme-color-field"><span>${esc(label)}</span><input type="color" name="${key}" value="${active.colors[key]}" aria-label="${esc(label)}"></label>`).join('')}
+          </div>
+          <div class="theme-form-actions">
+            <button type="button" id="theme-cancel-edit" class="hide">Cancel edit</button>
+            <button type="submit" class="primary" id="theme-save">Save &amp; apply</button>
+          </div>
+        </form>
+      </details>
+      <div class="theme-transfer">
+        <label class="btn-file wide">Import themes…<input type="file" id="theme-import-file" accept=".json,application/json" hidden></label>
+        <button type="button" id="theme-export">Export themes</button>
+      </div>
+    </section>`;
+}
+
+export function refreshThemesCard() {
+  if (!drawer.open) return;
+  const old = $('#sec-themes', $('#drawer'));
+  if (!old) return;
+  old.after(html(themeCard()));
+  old.remove();
+  bindThemes($('#sec-themes', $('#drawer')));
+}
+
+function allThemes() {
+  return [...BUILTIN_THEMES, ...state.theme.custom];
+}
+
+function readThemeForm(form, preview = false) {
+  const colors = {};
+  for (const [key] of THEME_COLOR_FIELDS) colors[key] = form.elements.namedItem(key).value;
+  return normalizeCustomTheme({
+    id: preview ? 'custom-preview' : (form.dataset.editId || `custom-${crypto.randomUUID()}`),
+    name: form.elements.namedItem('themeName').value.trim() || (preview ? 'Preview' : ''),
+    colors,
+  });
+}
+
+function previewTheme(form) {
+  const theme = readThemeForm(form, true);
+  if (theme) document.dispatchEvent(new CustomEvent('newgrid-theme-preview', { detail: theme }));
+}
+
+function resetThemeBuilder(root) {
+  const form = root.querySelector('#theme-form');
+  if (!form) return;
+  const active = getActiveTheme(state.theme);
+  form.dataset.editId = '';
+  form.elements.namedItem('themeName').value = '';
+  for (const [key] of THEME_COLOR_FIELDS) form.elements.namedItem(key).value = active.colors[key];
+  root.querySelector('#theme-save').textContent = 'Save & apply';
+  root.querySelector('#theme-cancel-edit').classList.add('hide');
+  document.dispatchEvent(new CustomEvent('newgrid-theme-preview'));
+}
+
+async function applyThemeColors(theme) {
+  await saveSetting({
+    ...state.setting,
+    font: { ...state.setting.font, color: theme.colors.text },
+    updatetime: Date.now(),
+  });
+  if (state.wallpaper.mode === 'color') await saveWallpaper({ ...state.wallpaper, color: theme.colors.canvas });
+}
+
+async function applyThemeById(id) {
+  const theme = allThemes().find((item) => item.id === id);
+  if (!theme) return;
+  await saveTheme({ ...state.theme, active: id });
+  await applyThemeColors(theme);
+  toast(`${theme.name} applied`);
+}
+
+function bindThemes(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-theme]').forEach((button) => button.addEventListener('click', () => applyThemeById(button.dataset.theme)));
+  const form = root.querySelector('#theme-form');
+  const builder = root.querySelector('#theme-builder');
+  form.querySelectorAll('input[type="color"]').forEach((input) => input.addEventListener('input', () => previewTheme(form)));
+  builder.addEventListener('toggle', () => { if (!builder.open) resetThemeBuilder(root); });
+  root.querySelector('#theme-cancel-edit').addEventListener('click', () => resetThemeBuilder(root));
+
+  root.querySelectorAll('[data-edit-theme]').forEach((button) => button.addEventListener('click', () => {
+    const theme = state.theme.custom.find((item) => item.id === button.dataset.editTheme);
+    if (!theme) return;
+    builder.open = true;
+    form.dataset.editId = theme.id;
+    form.elements.namedItem('themeName').value = theme.name;
+    for (const [key] of THEME_COLOR_FIELDS) form.elements.namedItem(key).value = theme.colors[key];
+    root.querySelector('#theme-save').textContent = 'Save changes';
+    root.querySelector('#theme-cancel-edit').classList.remove('hide');
+    previewTheme(form);
+    builder.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+  }));
+
+  root.querySelectorAll('[data-delete-theme]').forEach((button) => button.addEventListener('click', async () => {
+    const theme = state.theme.custom.find((item) => item.id === button.dataset.deleteTheme);
+    if (!theme) return;
+    const ok = await confirmDialog({ title: 'Delete custom theme', message: `Delete “${theme.name}”? This cannot be undone.`, okText: 'Delete', danger: true });
+    if (!ok) return;
+    const wasActive = state.theme.active === theme.id;
+    await saveTheme({ active: wasActive ? DEFAULT_THEME_STATE.active : state.theme.active, custom: state.theme.custom.filter((item) => item.id !== theme.id) });
+    if (wasActive) await applyThemeColors(getActiveTheme(state.theme));
+    toast('Custom theme deleted');
+  }));
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const theme = readThemeForm(form);
+    if (!theme) return toast('Enter a name and choose all theme colours');
+    const editing = Boolean(form.dataset.editId);
+    const custom = editing
+      ? state.theme.custom.map((item) => item.id === theme.id ? theme : item)
+      : [...state.theme.custom, theme];
+    await saveTheme({ active: theme.id, custom });
+    await applyThemeColors(theme);
+    toast(editing ? 'Theme updated' : 'Custom theme created');
+  });
+
+  root.querySelector('#theme-export').addEventListener('click', () => {
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const payload = { type: THEME_FORMAT, version: THEME_VERSION, exportedAt: Date.now(), data: normalizeThemeState(state.theme) };
+    downloadText(`newgrid-themes-${stamp}.json`, JSON.stringify(payload, null, 2));
+  });
+  root.querySelector('#theme-import-file').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const payload = JSON.parse(await file.text());
+      if (payload.type !== THEME_FORMAT || payload.version !== THEME_VERSION || !payload.data || !Array.isArray(payload.data.custom)) throw new Error('Choose a theme file exported from NewGrid.');
+      const before = state.theme.custom.length;
+      const merged = mergeThemeStates(state.theme, payload.data);
+      await saveTheme(merged);
+      const active = getActiveTheme(state.theme);
+      await applyThemeColors(active);
+      toast(`Themes imported (${merged.custom.length - before} new)`);
+    } catch (error) {
+      await alertDialog({ title: 'Theme import failed', message: error.message || 'This theme file could not be imported.' });
+    }
+  });
 }
 
 // ---- wallpaper -----------------------------------------------------------
@@ -193,6 +379,14 @@ function wallpaperCard() {
           </figure>`).join('') : '<p class="empty">Nothing added yet</p>'}</div>
         <label class="btn-file wide">Add a file…<input type="file" id="wp-file" accept="image/*,video/*" hidden></label>
         <div class="link-row"><input id="wp-url" placeholder="or paste a link"><button id="wp-url-add">Add link</button></div>
+      </div>
+      <div class="wp-group wallpaper-creative">
+        <span class="wp-label">Creative tools</span>
+        <button id="wp-generate-theme" ${wp.mode !== 'library' ? 'disabled' : ''}>Create theme from current wallpaper</button>
+        <div class="field"><span>Living wallpaper</span><input type="checkbox" id="wp-living" ${wp.living.enabled ? 'checked' : ''} aria-label="Living wallpaper"></div>
+        <div class="field"><span class="lbl">Motion intensity</span><span class="ctl"><input type="range" id="wp-living-intensity" min="0.1" max="1" step="0.05" value="${wp.living.intensity}"><output>${wp.living.intensity.toFixed(2)}</output></span></div>
+        <div class="field"><span class="lbl">Ambient layer</span><select id="wp-ambience"><option value="drift" ${wp.living.ambience === 'drift' ? 'selected' : ''}>Parallax only</option><option value="aurora" ${wp.living.ambience === 'aurora' ? 'selected' : ''}>Soft aurora</option><option value="particles" ${wp.living.ambience === 'particles' ? 'selected' : ''}>Floating particles</option></select></div>
+        <p class="hint">Subtle pointer parallax, with optional ambient motion. Pauses automatically for reduced motion and hidden tabs.</p>
       </div>
       <div class="wp-group">
         <span class="wp-label">Switching</span>
@@ -236,6 +430,13 @@ function bindWallpaper(root) {
     const ok = await confirmDialog({ title: 'Remove wallpaper', message: 'Remove this wallpaper from the library?', okText: 'Remove', danger: true });
     if (ok) await removeWallpaper(b.dataset.drop);
   }));
+  root.querySelector('#wp-generate-theme').addEventListener('click', openPaletteGenerator);
+  root.querySelector('#wp-living').addEventListener('change', (event) => saveWallpaper({ ...state.wallpaper, living: { ...state.wallpaper.living, enabled: event.target.checked } }));
+  root.querySelector('#wp-living-intensity').addEventListener('input', (event) => {
+    event.target.parentElement.querySelector('output').textContent = Number(event.target.value).toFixed(2);
+  });
+  root.querySelector('#wp-living-intensity').addEventListener('change', (event) => saveWallpaper({ ...state.wallpaper, living: { ...state.wallpaper.living, intensity: Number(event.target.value) } }));
+  root.querySelector('#wp-ambience').addEventListener('change', (event) => saveWallpaper({ ...state.wallpaper, living: { ...state.wallpaper.living, ambience: event.target.value } }));
   root.querySelector('#wp-switch').addEventListener('change', (e) => saveWallpaper({ ...state.wallpaper, switchType: e.target.value, lastSwitch: Date.now() }));
   root.querySelector('#wp-next').addEventListener('click', () => nextWallpaper());
   root.querySelector('#wp-download').addEventListener('click', () => downloadCurrent());
@@ -335,11 +536,13 @@ async function importBackup(file) {
   if (mode === 'overwrite') {
     const ok = await confirmDialog({
       title: 'Replace everything?',
-      message: 'Your current icons, folders, settings and wallpapers will be replaced by the backup.',
+      message: 'Your current icons, folders, workspaces, settings, Later Shelf and insights will be replaced by the backup.',
       okText: 'Replace',
       danger: true,
     });
     if (!ok) return;
+    const staleFeatureKeys = [STORE_KEYS.workspaces, STORE_KEYS.later, STORE_KEYS.insights].filter((key) => payload.data[key] === undefined);
+    if (staleFeatureKeys.length) await chrome.storage.local.remove(staleFeatureKeys);
     await chrome.storage.local.set(payload.data);
   } else {
     try {
@@ -353,34 +556,59 @@ async function importBackup(file) {
 }
 
 async function mergeBackup(incoming) {
-  const cap = effectiveLayout(state.setting).capacity;
-  if (incoming[STORE_KEYS.site]?.sites) {
-    const existing = new Set();
-    for (const page of state.pages) {
-      for (const item of page) {
-        existing.add(item.uuid);
-        (item.children || []).forEach((c) => existing.add(c.uuid));
+  // New backups are merged as complete additional workspaces. The active legacy keys
+  // are intentionally not merged a second time because they mirror one of those workspaces.
+  if (incoming[STORE_KEYS.workspaces]) {
+    const current = await read(STORE_KEYS.workspaces, state.workspaceStore);
+    await write(STORE_KEYS.workspaces, mergeWorkspaceStores(current, incoming[STORE_KEYS.workspaces]));
+    // Theme libraries are additive even when grid content arrives as new workspaces.
+    // This also preserves the legacy merge behavior of restoring a deleted custom theme.
+    if (incoming[STORE_KEYS.theme]) {
+      const currentTheme = await read(STORE_KEYS.theme, DEFAULT_THEME_STATE);
+      await write(STORE_KEYS.theme, mergeThemeStates(currentTheme, incoming[STORE_KEYS.theme]));
+    }
+  } else {
+    const cap = effectiveLayout(state.setting).capacity;
+    if (incoming[STORE_KEYS.site]?.sites) {
+      const existing = new Set();
+      for (const page of state.pages) {
+        for (const item of page) {
+          existing.add(item.uuid);
+          (item.children || []).forEach((c) => existing.add(c.uuid));
+        }
       }
+      const pages = structuredClone(state.pages);
+      let page = 0;
+      for (const topItem of incoming[STORE_KEYS.site].sites.flat()) {
+        const keys = [topItem.uuid, ...(topItem.children || []).map((c) => c.uuid)];
+        if (keys.some((k) => existing.has(k))) continue;
+        keys.forEach((k) => existing.add(k));
+        page = addSite(pages, structuredClone(topItem), cap, page);
+      }
+      await write(STORE_KEYS.site, { sites: pages, redirectVersion: '', updatedIconVersion: '11.0.41' });
     }
-    const pages = structuredClone(state.pages);
-    let page = 0;
-    for (const topItem of incoming[STORE_KEYS.site].sites.flat()) {
-      const keys = [topItem.uuid, ...(topItem.children || []).map((c) => c.uuid)];
-      if (keys.some((k) => existing.has(k))) continue;
-      keys.forEach((k) => existing.add(k));
-      page = addSite(pages, structuredClone(topItem), cap, page);
+    if (incoming[STORE_KEYS.search]) {
+      const search = await read(STORE_KEYS.search, DEFAULT_SEARCH);
+      const current = search.searchEngine;
+      const uuids = new Set(current.custom.map((e) => e.uuid));
+      current.custom.push(...(incoming[STORE_KEYS.search].searchEngine?.custom || []).filter((e) => !uuids.has(e.uuid)));
+      await write(STORE_KEYS.search, { ...search, searchEngine: current });
     }
-    await write(STORE_KEYS.site, { sites: pages, redirectVersion: '', updatedIconVersion: '11.0.41' });
+    for (const key of [STORE_KEYS.setting, STORE_KEYS.wallpaper]) {
+      if (incoming[key]) await write(key, incoming[key]);
+    }
+    if (incoming[STORE_KEYS.theme]) {
+      const current = await read(STORE_KEYS.theme, DEFAULT_THEME_STATE);
+      await write(STORE_KEYS.theme, mergeThemeStates(current, incoming[STORE_KEYS.theme]));
+    }
   }
-  if (incoming[STORE_KEYS.search]) {
-    const search = await read(STORE_KEYS.search, DEFAULT_SEARCH);
-    const current = search.searchEngine;
-    const uuids = new Set(current.custom.map((e) => e.uuid));
-    current.custom.push(...(incoming[STORE_KEYS.search].searchEngine?.custom || []).filter((e) => !uuids.has(e.uuid)));
-    await write(STORE_KEYS.search, { ...search, searchEngine: current });
+  if (incoming[STORE_KEYS.later]) {
+    const current = await read(STORE_KEYS.later, { version: 1, items: [] });
+    await write(STORE_KEYS.later, mergeLaterStates(current, incoming[STORE_KEYS.later]));
   }
-  for (const key of [STORE_KEYS.setting, STORE_KEYS.wallpaper]) {
-    if (incoming[key]) await write(key, incoming[key]);
+  if (incoming[STORE_KEYS.insights]) {
+    const current = await read(STORE_KEYS.insights, { version: 1, totalLaunches: 0, bySite: {}, byWorkspace: {}, daily: {} });
+    await write(STORE_KEYS.insights, mergeInsights(current, incoming[STORE_KEYS.insights]));
   }
 }
 
@@ -395,6 +623,7 @@ function bindBackup(root) {
     const ok = await confirmDialog({ title: 'Restore defaults', message: 'Reset all settings to their default values? Your icons and wallpapers are kept.', okText: 'Reset', danger: true });
     if (!ok) return;
     await saveSetting(mergeSetting({}));
+    await saveTheme(structuredClone(DEFAULT_THEME_STATE));
     await savePages(() => {});
     toast('Settings restored');
     renderDrawer();
@@ -438,11 +667,26 @@ function bindDrawer(root) {
     if (!input.closest('#sec-wallpaper')) bindSchemaInput(input);
   });
  bindWallpaper(root.querySelector('#sec-wallpaper'));
+  bindThemes(root.querySelector('#sec-themes'));
+  bindBoardCard(root.querySelector('#sec-boards'));
   bindEngines(root);
   bindBackup(root);
 }
 
 export function bindDrawerShell() {
+  renderDrawer();
   $('#drawer .close').addEventListener('click', closeDrawer);
   $('#btn-settings').addEventListener('click', toggleDrawer);
+  document.addEventListener('newgrid-theme-seed', (event) => {
+    openDrawer('sec-themes');
+    const root = $('#sec-themes');
+    const builder = root.querySelector('#theme-builder');
+    const form = root.querySelector('#theme-form');
+    builder.open = true;
+    form.dataset.editId = '';
+    form.elements.namedItem('themeName').value = event.detail.name;
+    for (const [key] of THEME_COLOR_FIELDS) form.elements.namedItem(key).value = event.detail.colors[key];
+    previewTheme(form);
+    builder.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+  });
 }

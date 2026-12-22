@@ -1,0 +1,190 @@
+pageType: content
+background:
+  type: gradient
+  gradientType: linear
+  angle: 125
+  stops:
+    - {position: 0, color: "$canvas"}
+    - {position: 1, color: "$surface"}
+elements:
+  - elementId: accent-aura
+    elementType: shape
+    bounds: [730, -270, 870, 870]
+    shapeName: ellipse
+    fill:
+      type: gradient
+      gradientType: radial
+      stops:
+        - {position: 0, color: "#B9A7FF30"}
+        - {position: 1, color: "#B9A7FF00"}
+  - elementId: blue-aura
+    elementType: shape
+    bounds: [-260, 280, 640, 480]
+    shapeName: ellipse
+    fill:
+      type: gradient
+      gradientType: radial
+      stops:
+        - {position: 0, color: "#284C8C30"}
+        - {position: 1, color: "#284C8C00"}
+  - elementId: grid-v1
+    elementType: shape
+    bounds: [70, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v2
+    elementType: shape
+    bounds: [210, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v3
+    elementType: shape
+    bounds: [350, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v4
+    elementType: shape
+    bounds: [490, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v5
+    elementType: shape
+    bounds: [630, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v6
+    elementType: shape
+    bounds: [770, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v7
+    elementType: shape
+    bounds: [910, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v8
+    elementType: shape
+    bounds: [1050, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v9
+    elementType: shape
+    bounds: [1190, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-v10
+    elementType: shape
+    bounds: [1330, 0, 1, 560]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h1
+    elementType: shape
+    bounds: [0, 70, 1400, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h2
+    elementType: shape
+    bounds: [0, 210, 1400, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h3
+    elementType: shape
+    bounds: [0, 350, 1400, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: grid-h4
+    elementType: shape
+    bounds: [0, 490, 1400, 1]
+    shapeName: rect
+    fill: {type: solid, color: "#95B0E009"}
+  - elementId: product-grid
+    elementType: image
+    bounds: [624, 60, 820, 461]
+    rotation: -2
+    src: media/grid.png
+    fit: {mode: cover}
+    cropShape: {shapeName: roundRect, adjustments: [4500]}
+    border: {style: solid, width: 1, color: "#D5E1FF66"}
+    shadow: {blur: 32, color: "#000000A6", offset: [0, 18]}
+  - elementId: brand-logo
+    elementType: image
+    bounds: [64, 47, 42, 42]
+    src: media/icon128.png
+    fit: {mode: contain}
+  - elementId: brand-name
+    elementType: text
+    bounds: [120, 48, 190, 42]
+    content:
+      style: "$brand"
+      align: [left, middle]
+      wrap: false
+      text: NewGrid
+  - elementId: eyebrow-dot
+    elementType: shape
+    bounds: [64, 139, 6, 6]
+    shapeName: ellipse
+    fill: {type: solid, color: "$accent"}
+  - elementId: eyebrow
+    elementType: text
+    bounds: [80, 133, 300, 18]
+    content:
+      fontFamily: Outfit
+      fontSize: 10
+      bold: true
+      letterSpacing: 1.7
+      color: "$accent"
+      align: [left, middle]
+      wrap: false
+      text: YOUR NEW TAB, REIMAGINED
+  - elementId: headline
+    elementType: text
+    bounds: [64, 169, 525, 112]
+    content:
+      style: "$headline"
+      align: [left, top]
+      wrap: false
+      text: |
+        Your new tab,
+        beautifully organised.
+  - elementId: supporting-copy
+    elementType: text
+    bounds: [64, 309, 510, 56]
+    content:
+      style: "$body"
+      align: [left, top]
+      text: |
+        A private, local-first home for your shortcuts,
+        workspaces, themes and command palette.
+  - elementId: feature-rule
+    elementType: shape
+    bounds: [64, 399, 42, 2]
+    shapeName: roundRect
+    adjustments: [50000]
+    fill: {type: solid, color: "$accent"}
+  - elementId: feature-copy
+    elementType: text
+    bounds: [64, 418, 520, 22]
+    content:
+      fontFamily: Outfit
+      fontSize: 11
+      bold: true
+      letterSpacing: 1.2
+      color: "#D4DEEF"
+      align: [left, middle]
+      wrap: false
+      text: WORKSPACES   •   12 THEMES   •   CTRL K
+  - elementId: privacy-icon
+    elementType: icon
+    bounds: [64, 469, 13, 13]
+    iconName: "fas:lock"
+    fill: {type: solid, color: "#7DE2D1"}
+  - elementId: privacy-copy
+    elementType: text
+    bounds: [86, 464, 360, 23]
+    content:
+      fontFamily: Inter
+      fontSize: 12
+      color: "$muted"
+      align: [left, middle]
+      wrap: false
+      text: Local-only. No account. No cloud.

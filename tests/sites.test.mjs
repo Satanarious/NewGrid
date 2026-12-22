@@ -7,6 +7,10 @@ import {
 import { applyChange, effectiveLayout, mergeSetting, LAYOUT_BASE } from '../shared/settings.js';
 import { buildSearchUrl, isValidTemplate } from '../shared/search.js';
 import { BUILTIN_ENGINES, DEFAULT_SETTING } from '../shared/defaults.js';
+import {
+  BUILTIN_THEMES, DEFAULT_THEME_STATE, getActiveTheme, mergeThemeStates,
+  normalizeCustomTheme, normalizeThemeState, isDarkTheme,
+} from '../shared/themes.js';
 
 const site = (name) => defaultSite({ name, target: `https://${name}.example/` });
 const names = (pages) => pages.map((p) => p.map((i) => (i.children ? `[${i.name}:${i.children.map((c) => c.name).join(',')}]` : i.name)));
@@ -148,6 +152,36 @@ test('search templates replace %s with the encoded query', () => {
   assert.equal(isValidTemplate('https://x.test/?q=%s'), true);
   assert.equal(isValidTemplate('https://x.test/'), false);
   assert.equal(isValidTemplate('not a url %s'), false);
+});
+
+test('themes include at least ten complete built-in palettes', () => {
+  assert.ok(BUILTIN_THEMES.length >= 10);
+  for (const theme of BUILTIN_THEMES) {
+    assert.equal(Object.keys(theme.colors).length, 8);
+    assert.equal(getActiveTheme({ active: theme.id, custom: [] }).id, theme.id);
+    assert.equal(typeof isDarkTheme(theme), 'boolean');
+  }
+});
+
+test('custom themes validate ids, names and six-digit colours', () => {
+  const colors = structuredClone(BUILTIN_THEMES[0].colors);
+  const valid = normalizeCustomTheme({ id: 'custom-ocean-2', name: 'My ocean', colors });
+  assert.equal(valid.name, 'My ocean');
+  assert.equal(normalizeCustomTheme({ id: 'builtin', name: 'Bad id', colors }), null);
+  assert.equal(normalizeCustomTheme({ id: 'custom-bad', name: 'Bad colour', colors: { ...colors, accent: 'red' } }), null);
+});
+
+test('theme state falls back safely and merge keeps existing custom themes', () => {
+  const colors = structuredClone(BUILTIN_THEMES[0].colors);
+  const first = normalizeCustomTheme({ id: 'custom-first', name: 'First', colors });
+  const second = normalizeCustomTheme({ id: 'custom-second', name: 'Second', colors });
+  const merged = mergeThemeStates(
+    { active: first.id, custom: [first] },
+    { active: second.id, custom: [first, second] },
+  );
+  assert.equal(merged.active, second.id);
+  assert.deepEqual(merged.custom.map((theme) => theme.id), [first.id, second.id]);
+  assert.deepEqual(normalizeThemeState({ active: 'missing', custom: [] }), DEFAULT_THEME_STATE);
 });
 
 import { removeEdgeBackground } from '../shared/bgremove.js';
