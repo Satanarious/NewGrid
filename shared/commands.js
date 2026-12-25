@@ -92,3 +92,28 @@ export function calculate(query) {
     return null;
   }
 }
+
+export const COMMAND_STEP_TYPES = ['url', 'shortcut', 'workspace', 'page', 'search', 'later', 'settings'];
+
+export function normalizeCommandStep(value) {
+  if (!value || typeof value !== 'object' || !COMMAND_STEP_TYPES.includes(value.type)) return null;
+  const type = value.type;
+  let output = String(value.value || '').trim();
+  if (type === 'page') output = String(Math.max(0, Math.min(999, Number.parseInt(output, 10) || 0)));
+  else output = output.slice(0, type === 'url' ? 4000 : 200);
+  if (!output && !['later', 'settings'].includes(type)) return null;
+  return { type, value: output };
+}
+
+export function normalizeCustomCommands(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value.map((command) => {
+    if (!command || typeof command.id !== 'string' || seen.has(command.id)) return null;
+    const name = String(command.name || '').trim().slice(0, 60);
+    const steps = (Array.isArray(command.steps) ? command.steps : []).map(normalizeCommandStep).filter(Boolean).slice(0, 12);
+    if (!name || !steps.length) return null;
+    seen.add(command.id);
+    return { id: command.id, name, steps };
+  }).filter(Boolean).slice(0, 100);
+}

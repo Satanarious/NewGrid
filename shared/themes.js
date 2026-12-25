@@ -64,7 +64,31 @@ export const BUILTIN_THEMES = [
   },
 ];
 
-export const DEFAULT_THEME_STATE = { active: DEFAULT_THEME_ID, custom: [] };
+export const DEFAULT_THEME_STATE = {
+  active: DEFAULT_THEME_ID,
+  custom: [],
+  schedule: { enabled: false, day: 'porcelain', night: 'midnight', dayStart: 6, nightStart: 18 },
+};
+
+export const THEME_FONTS = ['Outfit', 'Inter', 'Georgia', 'monospace'];
+
+function safeCustomCss(value) {
+  const source = String(value || '').slice(0, 20000);
+  if (/[<>\\]|@|url\s*\(|expression\s*\(|javascript\s*:/i.test(source)) return '';
+  const allowedSelector = /^(?:(?:#(?:site-items|site-box|site-dots|topbar|page-label)|\.(?:search-card|icon-name|items-card|page|glass|glass-strong|drawer|overlay|box))(?:\s*[ ,:+][^{}]*)?)$/;
+  const allowedProperty = /^(?:color|background-color|border(?:-(?:color|width|style|radius|top|right|bottom|left)(?:-(?:color|width|style))?)?|box-shadow|opacity|font(?:-family|-size|-weight|-style)?|letter-spacing|text-(?:shadow|transform|decoration)|padding(?:-(?:top|right|bottom|left))?|margin(?:-(?:top|right|bottom|left))?|gap|backdrop-filter)$/;
+  const output = [];
+  for (const match of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = match[1].trim();
+    if (selector.length > 300 || !selector.split(',').every((part) => allowedSelector.test(part.trim()))) continue;
+    const declarations = match[2].split(';').map((rule) => rule.trim()).filter((rule) => {
+      const colon = rule.indexOf(':');
+      return colon > 0 && allowedProperty.test(rule.slice(0, colon).trim().toLowerCase()) && rule.length < 1000;
+    });
+    if (declarations.length) output.push(`${selector} { ${declarations.join('; ')}; }`);
+  }
+  return output.join('\n').slice(0, 20000);
+}
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -79,7 +103,12 @@ export function normalizeCustomTheme(value) {
     if (typeof color !== 'string' || !HEX_COLOR.test(color)) return null;
     colors[key] = color.toLowerCase();
   }
-  return { id, name, builtIn: false, colors };
+  const gridText = HEX_COLOR.test(value.colors.gridText || '') ? value.colors.gridText.toLowerCase() : colors.text;
+  return {
+    id, name, builtIn: false, colors: { ...colors, gridText },
+    font: THEME_FONTS.includes(value.font) ? value.font : 'Outfit',
+    customCss: safeCustomCss(value.customCss),
+  };
 }
 
 export function normalizeThemeState(value = {}) {
@@ -88,14 +117,39 @@ export function normalizeThemeState(value = {}) {
     : [];
   const requested = typeof value?.active === 'string' ? value.active : DEFAULT_THEME_ID;
   const available = BUILTIN_THEMES.some((theme) => theme.id === requested) || custom.some((theme) => theme.id === requested);
-  return { active: available ? requested : DEFAULT_THEME_ID, custom };
+  const validId = (id, fallback) => BUILTIN_THEMES.some((theme) => theme.id === id) || custom.some((theme) => theme.id === id) ? id : fallback;
+  const schedule = value?.schedule || {};
+  return {
+    active: available ? requested : DEFAULT_THEME_ID,
+    custom,
+    schedule: {
+      enabled: schedule.enabled === true,
+      day: validId(schedule.day, 'porcelain'),
+      night: validId(schedule.night, DEFAULT_THEME_ID),
+      dayStart: Number.isInteger(schedule.dayStart) ? Math.max(0, Math.min(23, schedule.dayStart)) : 6,
+      nightStart: Number.isInteger(schedule.nightStart) ? Math.max(0, Math.min(23, schedule.nightStart)) : 18,
+    },
+  };
 }
 
-export function getActiveTheme(themeState) {
+export function getActiveTheme(themeState, now = Date.now()) {
   const normalized = normalizeThemeState(themeState);
-  return BUILTIN_THEMES.find((theme) => theme.id === normalized.active)
-    || normalized.custom.find((theme) => theme.id === normalized.active)
+  let id = normalized.active;
+  if (normalized.schedule.enabled) {
+    const hour = new Date(now).getHours();
+    const { dayStart, nightStart } = normalized.schedule;
+    const isDay = dayStart < nightStart ? hour >= dayStart && hour < nightStart : hour >= dayStart || hour < nightStart;
+    id = isDay ? normalized.schedule.day : normalized.schedule.night;
+  }
+  const theme = BUILTIN_THEMES.find((item) => item.id === id)
+    || normalized.custom.find((item) => item.id === id)
     || BUILTIN_THEMES[0];
+  return {
+    ...theme,
+    colors: { ...theme.colors, gridText: theme.colors.gridText || theme.colors.text },
+    font: theme.font || 'Outfit',
+    customCss: theme.customCss || '',
+  };
 }
 
 export function mergeThemeStates(current, incoming) {
@@ -103,7 +157,7 @@ export function mergeThemeStates(current, incoming) {
   const b = normalizeThemeState(incoming);
   const ids = new Set(a.custom.map((theme) => theme.id));
   const custom = [...a.custom, ...b.custom.filter((theme) => !ids.has(theme.id))];
-  return normalizeThemeState({ active: b.active, custom });
+  return normalizeThemeState({ active: b.active, custom, schedule: b.schedule });
 }
 
 export function isDarkTheme(theme) {

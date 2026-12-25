@@ -39,7 +39,7 @@ try {
   const extId = new URL(worker.url()).host;
   const sw = await worker.worker();
   await new Promise((r) => setTimeout(r, 1000));
-  await sw.evaluate(async () => { await chrome.storage.local.clear(); await chrome.storage.local.set({ 'newgrid-defaults-imported': true, 'newgrid-release-seen': { version: '1.1.0', seenAt: Date.now() } }); });
+  await sw.evaluate(async () => { await chrome.storage.local.clear(); await chrome.storage.local.set({ 'newgrid-defaults-imported': true, 'newgrid-release-seen': { version: '1.2.0', seenAt: Date.now() } }); });
 
   const page = await browser.newPage();
   const errors = [];
@@ -155,6 +155,112 @@ try {
     await page.click('#overlay-folder .close');
   });
 
+  await step('dragging a folder child onto an empty grid cell moves it out', async () => {
+    await page.click('#site-items .icon.folder');
+    await page.waitForSelector('#overlay-folder:not(.hide) .folder-items .icon');
+    await page.evaluate(() => {
+      const source = [...document.querySelectorAll('#overlay-folder .folder-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Google');
+      const dialog = document.querySelector('#overlay-folder .folder-box-modal').getBoundingClientRect();
+      const target = [...document.querySelectorAll('#site-items .page[data-active="true"] .cell.empty')].find((cell) => {
+        const rect = cell.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        return x < dialog.left || x > dialog.right || y < dialog.top || y > dialog.bottom;
+      });
+      if (!target) throw new Error('No visible empty grid cell outside the folder dialog');
+      const transfer = new DataTransfer();
+      source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      const rect = target.getBoundingClientRect();
+      const clientX = rect.left + rect.width / 2;
+      const clientY = rect.top + rect.height / 2;
+      document.getElementById('overlay-folder').dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX, clientY }));
+      const hit = document.elementFromPoint(clientX, clientY);
+      if (hit?.closest('.cell.empty') !== target) throw new Error('Folder overlay still blocks the grid');
+      target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    });
+    await page.waitForFunction(async () => {
+      const sites = (await chrome.storage.local.get('store-site'))['store-site'].sites;
+      return sites.flat().filter((item) => !item.children).length === 4 && !sites.flat().some((item) => item.children);
+    }, { timeout: 5000 });
+  });
+
+  await step('a real pointer drag over a grid icon moves a folder child without merging', async () => {
+    await page.setViewport({ width: 1280, height: 900 });
+    const mergeSource = (await page.evaluateHandle(() => [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Example'))).asElement();
+    const mergeTarget = (await page.evaluateHandle(() => [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Wallpaper'))).asElement();
+    const mergeFrom = await mergeSource.boundingBox();
+    const mergeTo = await mergeTarget.boundingBox();
+    await page.mouse.move(mergeFrom.x + mergeFrom.width / 2, mergeFrom.y + 35);
+    await page.mouse.down();
+    await page.mouse.move(mergeFrom.x + mergeFrom.width / 2, mergeFrom.y + 65, { steps: 5 });
+    await page.mouse.move(mergeTo.x + mergeTo.width / 2, mergeTo.y + mergeTo.height / 2, { steps: 20 });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await page.mouse.up();
+    await page.waitForFunction(async () => {
+      const items = (await chrome.storage.local.get('store-site'))['store-site'].sites.flat();
+      return items.some((item) => item.children?.length === 2 && item.children.map((child) => child.name).join('|') === 'Wallpaper|Example');
+    }, { timeout: 5000 });
+    const folderId = await sw.evaluate(async () => {
+      const items = (await chrome.storage.local.get('store-site'))['store-site'].sites.flat();
+      return items.find((item) => item.children?.some((child) => child.name === 'Example'))?.id;
+    });
+    assert.ok(folderId, 'Example and Wallpaper folder saved before opening it');
+    await page.click(`#site-items .icon.folder[data-id="${folderId}"]`);
+    await page.waitForFunction(() => {
+      const overlay = document.getElementById('overlay-folder');
+      const names = [...overlay.querySelectorAll('.folder-items .icon .icon-name')].map((item) => item.textContent);
+      return !overlay.classList.contains('hide') && names.join('|') === 'Wallpaper|Example';
+    }, { timeout: 5000 });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    // Reorder within the dialog first: the overlay must remain interactive until
+    // the pointer actually leaves the folder, not merely when dragging starts.
+    const childSource = (await page.evaluateHandle(() => [...document.querySelectorAll('#overlay-folder .folder-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Example'))).asElement();
+    const childTarget = (await page.evaluateHandle(() => [...document.querySelectorAll('#overlay-folder .folder-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Wallpaper'))).asElement();
+    const childFrom = await childSource.boundingBox();
+    const childTo = await childTarget.boundingBox();
+    await page.mouse.move(childFrom.x + childFrom.width / 2, childFrom.y + 35);
+    await page.mouse.down();
+    await page.mouse.move(childFrom.x + childFrom.width / 2, childFrom.y + 65, { steps: 5 });
+    await page.mouse.move(childTo.x + childTo.width * .15, childTo.y + childTo.height / 2, { steps: 12 });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await page.mouse.move(childTo.x + childTo.width * .15 + 2, childTo.y + childTo.height / 2);
+    await page.mouse.move(childTo.x + childTo.width * .15, childTo.y + childTo.height / 2);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await page.mouse.up();
+    await page.waitForFunction(async (id) => {
+      const items = (await chrome.storage.local.get('store-site'))['store-site'].sites.flat();
+      const folder = items.find((item) => item.id === id);
+      return folder?.children?.map((child) => child.name).join('|') === 'Example|Wallpaper';
+    }, { timeout: 5000 }, folderId);
+    assert.ok(await page.$('#overlay-folder:not(.hide)'), 'Folder stays open after internal reorder');
+
+    const source = (await page.evaluateHandle(() => [...document.querySelectorAll('#overlay-folder .folder-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Example'))).asElement();
+    const target = (await page.evaluateHandle((id) => document.querySelector(`#site-items .page[data-active="true"] .icon[data-id="${id}"]`), folderId)).asElement();
+    assert.ok(source, 'Example is visible in the intended folder');
+    assert.ok(target, 'The source folder icon is visible on the active grid page');
+    const from = await source.boundingBox();
+    const to = await target.boundingBox();
+    assert.ok(from && to, 'Both drag endpoints have pointer coordinates');
+    await page.mouse.move(from.x + from.width / 2, from.y + 35);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, from.y + 65, { steps: 5 });
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 20 });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    // Ensure Chromium delivers dragover at the exact release coordinate.
+    await page.mouse.move(to.x + to.width / 2 + 2, to.y + to.height / 2);
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await page.mouse.up();
+    await page.waitForFunction(async () => {
+      const items = (await chrome.storage.local.get('store-site'))['store-site'].sites.flat();
+      const example = items.findIndex((item) => item.name === 'Example');
+      const wallpaper = items.findIndex((item) => item.name === 'Wallpaper');
+      return items.length === 4 && items.every((item) => !item.children) && example >= 0 && example < wallpaper;
+    }, { timeout: 5000 });
+  });
+
   await step('settings panel toggles a view option and stores it', async () => {
     await page.click('#btn-settings');
     await page.waitForFunction(() => document.getElementById('drawer').classList.contains('open'));
@@ -183,6 +289,90 @@ try {
     const stored = await sw.evaluate(async () => (await chrome.storage.local.get('store-setting'))['store-setting']);
     assert.equal(stored.setting.layout.col, 4);
     await page.click('#drawer .close');
+  });
+
+  await step('insertion previews shift right, wrap rows, cancel cleanly and commit on drop', async () => {
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await page.click('#btn-settings');
+    await page.waitForFunction(() => document.getElementById('drawer').classList.contains('open'));
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    await page.waitForSelector('#set-layout-col');
+    await page.$eval('#set-layout-col', (el) => {
+      el.value = '2';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('site-items')).getPropertyValue('--icon-col').trim() === '2');
+    await page.click('#drawer .close');
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    const before = await page.evaluate(() => {
+      const position = (name) => {
+        const icon = [...document.querySelectorAll('#site-items .page[data-active="true"] .icon')].find((item) => item.querySelector('.icon-name').textContent === name);
+        const style = getComputedStyle(icon);
+        return { left: parseFloat(style.left), top: parseFloat(style.top) };
+      };
+      return { wrapped: position('Wallpaper'), settings: position('Settings') };
+    });
+    await page.evaluate(() => {
+      const source = [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Google');
+      const target = [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Wallpaper');
+      const rect = target.getBoundingClientRect();
+      const transfer = new DataTransfer();
+      source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: rect.left + rect.width * .15, clientY: rect.top + rect.height / 2 }));
+    });
+    await page.waitForSelector('#site-items .insertion-preview[data-insert-index="1"]');
+    await page.waitForFunction((original) => {
+      const position = (name) => {
+        const icon = [...document.querySelectorAll('#site-items .page[data-active="true"] .icon')].find((item) => item.querySelector('.icon-name').textContent === name);
+        const style = getComputedStyle(icon);
+        return { left: parseFloat(style.left), top: parseFloat(style.top), moving: icon.getAnimations().length > 0 };
+      };
+      const wrapped = position('Wallpaper');
+      const settings = position('Settings');
+      return wrapped.top > original.wrapped.top && wrapped.left < original.wrapped.left && settings.left > original.settings.left && wrapped.moving && settings.moving;
+    }, { timeout: 5000 }, before);
+    let stored = await sw.evaluate(async () => (await chrome.storage.local.get('store-site'))['store-site'].sites.flat().map((item) => item.name));
+    assert.deepEqual(stored, ['Example', 'Wallpaper', 'Settings', 'Google'], 'Preview does not change stored order');
+
+    await page.evaluate(() => {
+      const source = [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Google');
+      source.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: new DataTransfer() }));
+    });
+    await page.waitForFunction((original) => {
+      if (document.querySelector('.insertion-preview')) return false;
+      const position = (name) => {
+        const icon = [...document.querySelectorAll('#site-items .page[data-active="true"] .icon')].find((item) => item.querySelector('.icon-name').textContent === name);
+        const style = getComputedStyle(icon);
+        return { left: parseFloat(style.left), top: parseFloat(style.top) };
+      };
+      const wrapped = position('Wallpaper');
+      const settings = position('Settings');
+      return Math.abs(wrapped.left - original.wrapped.left) < 1 && Math.abs(wrapped.top - original.wrapped.top) < 1 && Math.abs(settings.left - original.settings.left) < 1 && Math.abs(settings.top - original.settings.top) < 1;
+    }, { timeout: 5000 }, before);
+    stored = await sw.evaluate(async () => (await chrome.storage.local.get('store-site'))['store-site'].sites.flat().map((item) => item.name));
+    assert.deepEqual(stored, ['Example', 'Wallpaper', 'Settings', 'Google'], 'Cancellation preserves stored order');
+
+    await page.evaluate(() => {
+      const source = [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Google');
+      const target = [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Wallpaper');
+      const rect = target.getBoundingClientRect();
+      const transfer = new DataTransfer();
+      window.__insertionTransfer = transfer;
+      source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: transfer }));
+      target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: rect.left + rect.width * .15, clientY: rect.top + rect.height / 2 }));
+    });
+    await page.waitForSelector('#site-items .insertion-preview[data-insert-index="1"]');
+    await page.evaluate(() => {
+      const target = [...document.querySelectorAll('#site-items .icon')].find((item) => item.querySelector('.icon-name').textContent === 'Wallpaper');
+      const rect = target.getBoundingClientRect();
+      target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: window.__insertionTransfer, clientX: rect.left + rect.width * .15, clientY: rect.top + rect.height / 2 }));
+      delete window.__insertionTransfer;
+    });
+    await page.waitForFunction(async () => {
+      const items = (await chrome.storage.local.get('store-site'))['store-site'].sites.flat();
+      return items.map((item) => item.name).join('|') === 'Example|Google|Wallpaper|Settings';
+    }, { timeout: 5000 });
   });
 
   await step('no uncaught page errors', async () => {

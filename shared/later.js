@@ -31,6 +31,9 @@ export function normalizeLaterItem(value) {
     createdAt: Number.isFinite(value.createdAt) ? value.createdAt : Date.now(),
     remindAt: Number.isFinite(value.remindAt) ? Math.max(0, value.remindAt) : 0,
     archived: value.archived === true,
+    pinned: value.pinned === true,
+    note: String(value.note || '').trim().slice(0, 1000),
+    tags: Array.isArray(value.tags) ? [...new Set(value.tags.map((tag) => String(tag).trim().toLowerCase().slice(0, 24)).filter(Boolean))].slice(0, 12) : [],
     workspaceId: typeof value.workspaceId === 'string' ? value.workspaceId : 'main',
   };
 }
@@ -50,12 +53,19 @@ export function upsertLaterItem(value, input, reminder = 'none', now = Date.now(
   const candidate = normalizeLaterItem({
     id: crypto.randomUUID(), title: input.title, url: input.url, icon: input.icon || '',
     createdAt: now, remindAt: Number.isFinite(input.remindAt) ? input.remindAt : reminderFor(reminder, now),
-    archived: false, workspaceId,
+    archived: false, workspaceId, pinned: input.pinned === true,
+    note: input.note || '', tags: Array.isArray(input.tags) ? input.tags : String(input.tags || '').split(','),
   });
   if (!candidate) throw new Error('Enter a name and a valid website URL.');
   const index = state.items.findIndex((item) => !item.archived && item.url === candidate.url);
   if (index >= 0) {
-    const item = { ...candidate, id: state.items[index].id, createdAt: state.items[index].createdAt };
+    const previous = state.items[index];
+    const item = {
+      ...candidate, id: previous.id, createdAt: previous.createdAt,
+      pinned: previous.pinned || candidate.pinned,
+      note: candidate.note || previous.note,
+      tags: candidate.tags.length ? candidate.tags : previous.tags,
+    };
     state.items[index] = item;
     return { state, item, duplicate: true };
   }

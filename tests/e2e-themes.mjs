@@ -23,7 +23,7 @@ try {
   await pause(600);
   await serviceWorker.evaluate(async () => {
     await chrome.storage.local.clear();
-    await chrome.storage.local.set({ 'newgrid-defaults-imported': true, 'newgrid-release-seen': { version: '1.1.0', seenAt: Date.now() } });
+    await chrome.storage.local.set({ 'newgrid-defaults-imported': true, 'newgrid-release-seen': { version: '1.2.0', seenAt: Date.now() } });
   });
   const page = await browser.newPage();
   const errors = [];
@@ -120,6 +120,8 @@ try {
     input.files = transfer.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   }, fullBackup);
+  await page.waitForSelector('#import-preview:not(.hide)');
+  await page.click('#import-apply');
   await page.waitForSelector('#overlay-confirm:not(.hide) .confirm-ok');
   const navigation = page.waitForNavigation({ waitUntil: 'domcontentloaded' });
   await page.click('#overlay-confirm .confirm-ok');

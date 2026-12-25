@@ -34,7 +34,14 @@
 
       <label class="field-label" for="url">Website URL</label>
       <input id="url" name="url" type="url" inputmode="url" autocomplete="off" required>
-      <p id="duplicate-note" class="note warning hide">This page is already in your grid. You can add it again if you want.</p>
+      <p id="duplicate-note" class="note warning hide">This page is already in your grid. Saving will update it.</p>
+      <label id="duplicate-copy-label" class="open-after hide"><input type="checkbox" id="duplicate-copy">Keep both and add a separate copy</label>
+
+      <div class="destination-grid">
+        <label>Workspace<select id="target-workspace" aria-label="Destination workspace"></select></label>
+        <label>Page<select id="target-page" aria-label="Destination page"></select></label>
+        <label class="destination-folder">Folder<select id="target-folder" aria-label="Destination folder"><option value="">No folder</option></select></label>
+      </div>
 
       <div class="icon-heading">
         <span class="field-label">Shortcut icon</span>
@@ -48,7 +55,8 @@
         <label class="file-button">Upload image<input type="file" id="icon-file" accept="image/*" hidden></label>
         <button type="button" id="use-letter" class="text-button">Use letter instead</button>
       </div>
-      <p class="note">Auto-detected when available. Images are stored locally with your shortcut.</p>
+      <p class="note">Auto-detected when available. Drop or paste an image onto the preview. Images are stored locally.</p>
+      <label id="icon-zoom-label" class="zoom-control hide">Icon zoom<input type="range" id="icon-zoom" min="0.4" max="2" step="0.05" value="1"></label>
 
       <div class="customization-row">
         <label>Tile colour<input type="color" id="bg-color" value="#64748b" aria-label="Tile background colour"></label>

@@ -86,8 +86,10 @@ try {
 
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForSelector('#duplicate-note:not(.hide)');
-  assert.equal(await page.$eval('#add-button span', (element) => element.textContent), 'Add anyway');
-  console.log('ok   duplicate URL is detected with an explicit add-anyway action');
+  assert.equal(await page.$eval('#add-button span', (element) => element.textContent), 'Update existing shortcut');
+  await page.click('#duplicate-copy');
+  assert.equal(await page.$eval('#add-button span', (element) => element.textContent), 'Add to NewGrid');
+  console.log('ok   duplicate URL offers both in-place update and explicit copy');
 
   await setInput(page, '#name', 'Uploaded Icon');
   await setInput(page, '#url', 'https://upload.example/');

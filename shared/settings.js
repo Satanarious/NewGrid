@@ -1,4 +1,5 @@
 import { DEFAULT_SETTING } from './defaults.js';
+import { normalizeCustomCommands } from './commands.js';
 
 // Grid size used when "Customize layout" is off.
 export const LAYOUT_BASE = { row: 3, col: 6, colGap: 24, rowGap: 16 };
@@ -17,6 +18,7 @@ export function mergeSetting(stored = {}) {
       out[group][key] = value !== undefined ? value : structuredClone(base[key]);
     }
   }
+  out.commands.custom = normalizeCustomCommands(out.commands.custom);
   return out;
 }
 
@@ -44,6 +46,28 @@ export function effectiveLayout(setting) {
     capacity: row * col,
     colGap: L.colGap,
     rowGap: L.rowGap,
+  };
+}
+
+// Phones reflow each stored page for presentation only. Capacity remains the
+// desktop capacity, so imports, drag/drop and backups never rewrite page data.
+// Large pages become vertically scrollable instead of shrinking icons to dots.
+export function displayLayout(setting, viewportWidth = 1024) {
+  const base = effectiveLayout(setting);
+  const width = Number(viewportWidth) || 1024;
+  if (width > 600) return base;
+  const col = Math.max(1, Math.min(Number(base.col) || 1, width <= 360 ? 3 : 4));
+  const safeGap = (value, maximum) => {
+    const numeric = Number(value);
+    return Math.max(8, Math.min(maximum, Number.isFinite(numeric) ? numeric : 8));
+  };
+  return {
+    ...base,
+    row: Math.max(1, Math.ceil(base.capacity / col)),
+    col,
+    colGap: safeGap(base.colGap, 18),
+    rowGap: safeGap(base.rowGap, 16),
+    compact: true,
   };
 }
 

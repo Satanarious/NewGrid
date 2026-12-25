@@ -197,6 +197,28 @@ export function allSites(pages) {
   return out;
 }
 
+export function duplicateGridItem(item) {
+  const copy = structuredClone(item);
+  copy.id = copy.children ? newFolderId() : newSiteId();
+  copy.uuid = newUuid(copy.children ? 'folder-' : 'site-');
+  copy.name = `${copy.name} copy`.slice(0, 160);
+  copy.updatetime = Date.now();
+  if (copy.children) copy.children = copy.children.map((child) => ({
+    ...structuredClone(child), id: newSiteId(), uuid: newUuid('site-'), updatetime: Date.now(),
+  }));
+  return copy;
+}
+
+export function normalizePageMeta(value, pageCount) {
+  return Array.from({ length: pageCount }, (_, index) => {
+    const meta = Array.isArray(value) ? value[index] : null;
+    return {
+      name: String(meta?.name || '').trim().slice(0, 40),
+      accent: /^#[0-9a-f]{6}$/i.test(meta?.accent || '') ? meta.accent : '',
+    };
+  });
+}
+
 export function defaultSite(overrides = {}) {
   return {
     id: newSiteId(),

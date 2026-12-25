@@ -4,7 +4,7 @@ import {
   addSite, capacityOf, defaultSite, destroyFolder, findPos, mergeIntoFolder, moveBefore,
   moveIntoFolder, normalize, allSites, deleteFolder,
 } from '../shared/sites.js';
-import { applyChange, effectiveLayout, mergeSetting, LAYOUT_BASE } from '../shared/settings.js';
+import { applyChange, displayLayout, effectiveLayout, mergeSetting, LAYOUT_BASE } from '../shared/settings.js';
 import { buildSearchUrl, isValidTemplate } from '../shared/search.js';
 import { BUILTIN_ENGINES, DEFAULT_SETTING } from '../shared/defaults.js';
 import {
@@ -136,6 +136,24 @@ test('with Customize layout on the stored rows, columns and spacing are used', (
   assert.equal(geometry.capacity, 8);
   assert.equal(geometry.colGap, 0);
   assert.equal(geometry.rowGap, 160);
+});
+
+test('phone presentation reflows imported desktop geometry without changing stored capacity', () => {
+  const imported = mergeSetting({ layout: { custom: true, row: 6, col: 10, colGap: 160, rowGap: -160 } });
+  const desktop = displayLayout(imported, 1440);
+  assert.deepEqual(desktop, effectiveLayout(imported));
+  const phone = displayLayout(imported, 390);
+  assert.equal(phone.col, 4);
+  assert.equal(phone.row, 15);
+  assert.equal(phone.capacity, 60);
+  assert.equal(phone.colGap, 18);
+  assert.equal(phone.rowGap, 8);
+  assert.equal(phone.compact, true);
+  assert.equal(imported.layout.col, 10);
+  assert.equal(imported.layout.row, 6);
+  assert.equal(imported.layout.colGap, 160);
+  assert.equal(imported.layout.rowGap, -160);
+  assert.equal(displayLayout(imported, 320).col, 3);
 });
 
 test('the icon background and glyph sizes default to separate settings', () => {

@@ -109,3 +109,16 @@ footer { display: flex; align-items: center; justify-content: space-between; pad
 .popup-later-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
 .popup-later-actions select, .popup-later-actions button { width: 100%; height: 36px; min-width: 0; margin: 0; padding: 7px 9px; color: var(--theme-text); background: var(--ui-hover); border: 1px solid var(--ui-border); border-radius: 10px; font-size: 11px; }
 .popup-later-actions .secondary:hover { background: var(--ui-active); }
+
+button, input, select { font: inherit; }
+select { width: 100%; height: 38px; min-width: 0; padding: 7px 9px; color: var(--theme-text); background: var(--ui-hover); border: 1px solid var(--ui-border); border-radius: 10px; }
+select:focus-visible, input[type='range']:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
+select option { color: var(--theme-text); background: var(--theme-surface); }
+.destination-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; margin: 0 0 14px; }
+.destination-grid label { display: flex; flex-direction: column; gap: 5px; color: var(--theme-muted); font-size: 11px; }
+.destination-grid .destination-folder { grid-column: 1 / -1; }
+#duplicate-copy-label { margin: -4px 0 10px; }
+.icon-preview.accepting { outline: 3px solid var(--theme-accent); outline-offset: 4px; transform: scale(1.04); }
+#preview-image { transition: transform 0.18s var(--ease-out); }
+.zoom-control { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--theme-muted); font-size: 11px; }
+.zoom-control input { width: 100%; accent-color: var(--theme-accent); }

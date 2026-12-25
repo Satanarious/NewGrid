@@ -1,8 +1,8 @@
 # NewGrid Privacy Policy
 
-Last updated: November 18, 2026
+Last updated: December 25, 2026
 
-NewGrid is a Chrome, Edge, and Firefox extension that replaces the new tab page with a grid of your favourite websites, plus search, wallpapers, and local backup.
+NewGrid is a Chrome, Edge, and Firefox extension that replaces the new tab page with a customizable grid of your favourite websites, workspaces, search, wallpapers, reading reminders, saved tab sessions, and local backup.
 
 NewGrid has no accounts, no analytics, and no advertising. The developer does not collect, receive, or sell any of your personal data.
 
@@ -10,11 +10,11 @@ NewGrid has no accounts, no analytics, and no advertising. The developer does no
 
 Everything you create in NewGrid is stored locally in your browser:
 
-- Your sites, folders, icon settings, layout, search engines are stored in `chrome.storage.local`.
+- Your sites, folders, workspaces, icon settings, layout, search engines, themes, Later Shelf items, launch insights, and saved tab sessions are stored in `chrome.storage.local`.
 - Wallpaper files you upload (images, GIFs, and videos) are stored in your browser's IndexedDB.
-- Backups are only created when you export them. The backup is a file saved to your computer, and it is never uploaded.
+- Backups and shareable boards are created only when you export them. They are saved as files on your computer and are never uploaded by NewGrid.
 
-This data never leaves your device unless you export a backup yourself.
+This data never leaves your device unless you export or share a backup or board yourself.
 
 ## Requests NewGrid makes
 
@@ -32,13 +32,20 @@ NewGrid stays local by default. The only network requests it can make are the on
 
 ## Current tab access
 
-NewGrid requests the `activeTab` permission. It reads the URL and title of the current tab only when you click the "Add this page" button in the toolbar popup. It does not monitor your browsing.
+NewGrid requests the `activeTab` permission. It reads the URL, title, and available icon of the current tab only when you open the "Add this page" toolbar popup. It does not monitor your browsing.
+
+## Optional tab session access
+
+The `tabs` permission is optional and is requested only when you choose to save a Tab Session. At that moment, NewGrid reads the titles and URLs of restorable HTTP(S) tabs in the current window and stores the session locally so you can reopen those tabs later in the current window or a new window. Browser-internal and private pages are excluded.
+
+If you deny the permission, the rest of NewGrid continues to work and no session is saved. NewGrid does not continuously access tabs, read browsing history, or transmit session data.
 
 ## Permissions
 
 - `storage`: saves your settings and content on this device.
 - `unlimitedStorage`: allows large wallpaper files to be stored in IndexedDB (Chromium browsers only; the Firefox build omits it because Firefox has no storage quota to lift).
 - `activeTab`: reads the current tab when you use "Add this page".
+- `tabs` (optional): requested only when saving a Tab Session; reads restorable HTTP(S) tab titles and URLs in the current window so they can be stored locally and restored later.
 - `search`: lets the new tab search box submit through your browser's default search provider with the official search API. It grants no access to your browsing data (Chromium only; the Firefox build omits it).
 
 ## What NewGrid does not do
@@ -57,4 +64,4 @@ If this policy changes, the updated version will be published in this file, and 
 
 ## Contact
 
-Questions about this policy can be sent to: **[your email address]** or opened as an issue at https://github.com/Satanarious/NewGrid/issues.
+Questions about this policy can be opened as an issue at https://github.com/Satanarious/NewGrid/issues.

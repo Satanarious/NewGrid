@@ -24,6 +24,8 @@ for (const file of ['manifest.json', 'background.js', 'default.json', 'package.j
 for (const dir of ['shared', 'newtab', 'popup', 'fonts', 'scripts', 'tests']) {
   cpSync(join(root, dir), join(staged, dir), { recursive: true });
 }
+// Generated browser captures and user-supplied diagnostics are not source.
+rmSync(join(staged, 'tests', 'artifacts'), { recursive: true, force: true });
 // Icons as shipped; the chrome-store-only README asset is excluded like in the xpi.
 cpSync(join(root, 'icons'), join(staged, 'icons'), { recursive: true });
 rmSync(join(staged, 'icons', 'chrome_web_store.png'), { force: true });

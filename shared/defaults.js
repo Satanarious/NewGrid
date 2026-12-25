@@ -7,6 +7,7 @@ export const STORE_KEYS = {
   workspaces: 'store-workspaces',
   later: 'store-later',
   insights: 'store-insights',
+  sessions: 'store-tab-sessions',
 };
 
 export const DEFAULT_SETTING = {
@@ -17,6 +18,9 @@ export const DEFAULT_SETTING = {
   search: { hide: false, keepSearchInput: false, hideCategory: false, hideButton: true, shadow: true, scale: 1, radius: 0.5, opacity: 1 },
   font: { shadow: true, size: 13, color: 'rgb(221, 221, 221)' },
   wallpaper: { mask: 0, blur: 0 },
+  motion: { speed: 1, intensity: 1, random: false, lowPower: false },
+  insightsView: { smartPage: false },
+  commands: { custom: [] },
   updatetime: 0,
 };
 
@@ -109,6 +113,13 @@ export const BUILTIN_ENGINES = [
 
 export const DEFAULT_SEARCH = {
   searchEngine: { custom: [], addList: [], current: 'google' },
+  recent: [],
+  bangs: [
+    { trigger: 'g', template: 'https://www.google.com/search?q=%s' },
+    { trigger: 'yt', template: 'https://www.youtube.com/results?search_query=%s' },
+    { trigger: 'gh', template: 'https://github.com/search?q=%s' },
+    { trigger: 'w', template: 'https://en.wikipedia.org/wiki/Special:Search?search=%s' },
+  ],
   version: 1,
 };
 

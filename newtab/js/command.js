@@ -1,10 +1,12 @@
 import { state, switchWorkspace, currentWorkspace } from './context.js';
+import { normalizeCustomCommands } from '../../shared/commands.js';
+import { normalizeUrl } from '../../shared/util.js';
 import { allSites } from '../../shared/sites.js';
 import { calculate, convertUnits, fuzzyScore } from '../../shared/commands.js';
 import { $, esc, html, toast } from '../../shared/util.js';
 import { openTarget } from './launcher.js';
 import { openDrawer } from './drawer.js';
-import { openEditor } from './grid.js';
+import { openEditor, goToPage } from './grid.js';
 import { openWorkspaceManager } from './workspaces-ui.js';
 import { openLaterShelf } from './later-ui.js';
 import { addToLater, openLaterItem } from './later-store.js';
@@ -22,6 +24,25 @@ function siteIcon(item) {
   return '';
 }
 
+export async function runCustomCommand(command) {
+  for (const step of command.steps) {
+    if (step.type === 'url') {
+      const url = normalizeUrl(step.value);
+      if (url && /^https?:\/\//.test(url)) await chrome.tabs.create({ url, active: false });
+    } else if (step.type === 'shortcut') {
+      const item = allSites(state.pages).find((entry) => entry.id === step.value || entry.name.toLowerCase() === step.value.toLowerCase());
+      if (item) openTarget(item, { ctrlKey: true });
+    } else if (step.type === 'workspace') {
+      const workspace = state.workspaceStore.workspaces.find((entry) => entry.id === step.value || entry.name.toLowerCase() === step.value.toLowerCase());
+      if (workspace) await switchWorkspace(workspace.id);
+    } else if (step.type === 'page') goToPage(Number(step.value));
+    else if (step.type === 'search') await chrome.tabs.create({ url: `https://www.google.com/search?q=${encodeURIComponent(step.value)}`, active: false });
+    else if (step.type === 'later') openLaterShelf();
+    else if (step.type === 'settings') openDrawer();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+}
+
 function allEntries(query = '') {
   const output = [
     action('add', 'Add a shortcut', 'Create a new icon on the current grid', () => openEditor(null), '+', 'new site'),
@@ -31,7 +52,17 @@ function allEntries(query = '') {
     action('workspaces', 'Manage workspaces', 'Create, duplicate, rename or delete', openWorkspaceManager, '▦', 'spaces boards'),
     action('later', 'Open Later Shelf', `${state.later.items.filter((item) => !item.archived).length} saved pages`, openLaterShelf, '◇', 'reading reminders bookmarks'),
     action('insights', 'Open launch insights', 'Private usage patterns from this device only', () => document.dispatchEvent(new CustomEvent('newgrid-open-insights')), '↗', 'statistics analytics history'),
+    action('sessions', 'Saved tab sessions', 'Save or restore this window', () => document.dispatchEvent(new CustomEvent('newgrid-open-sessions')), '▣', 'tabs restore session'),
+    action('discover', 'Discover NewGrid', 'Feature tours, keyboard controls and tips', () => document.dispatchEvent(new CustomEvent('newgrid-open-discovery')), '?', 'help guide features'),
+    action('custom-commands', 'Create a custom command', 'Build a reusable chain of actions', () => openDrawer('sec-command-builder'), '⌘', 'automation chain macro'),
   ];
+  for (const command of normalizeCustomCommands(state.setting.commands.custom)) {
+    output.push({ id: command.id, title: command.name, subtitle: `${command.steps.length} chained action${command.steps.length === 1 ? '' : 's'}`, group: 'My commands', glyph: '▶', keywords: 'custom chain macro automation', run: () => runCustomCommand(command) });
+  }
+  state.pages.forEach((page, index) => {
+    const name = state.siteStore.pageMeta?.[index]?.name;
+    output.push({ id: `page-${index}`, title: name || `Go to page ${index + 1}`, subtitle: `${page.length} shortcuts · Page ${index + 1}`, group: 'Pages', glyph: String(index + 1), keywords: `page ${index + 1} ${name || ''}`, run: () => goToPage(index) });
+  });
   for (const workspace of state.workspaceStore.workspaces) {
     output.push({
       id: `workspace-${workspace.id}`, title: `Switch to ${workspace.name}`,

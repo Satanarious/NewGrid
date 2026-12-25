@@ -43,9 +43,11 @@ function draw(timestamp) {
   const intensity = living.intensity;
   pointer.x += (pointer.targetX - pointer.x) * 0.055;
   pointer.y += (pointer.targetY - pointer.y) * 0.055;
-  const transform = `scale(${1.025 + intensity * 0.025}) translate3d(${pointer.x * intensity * 9}px, ${pointer.y * intensity * 7}px, 0)`;
-  $('#wp-img').style.transform = transform;
-  $('#wp-video').style.transform = transform;
+  for (const element of [$('#wp-img'), $('#wp-video')]) {
+    element.style.setProperty('--living-scale', 1.025 + intensity * 0.025);
+    element.style.setProperty('--living-x', `${pointer.x * intensity * 9}px`);
+    element.style.setProperty('--living-y', `${pointer.y * intensity * 7}px`);
+  }
   context.clearRect(0, 0, width, height);
   if (living.ambience === 'drift') return;
   const time = timestamp / 1000;
@@ -79,7 +81,11 @@ function stop() {
   cancelAnimationFrame(frame);
   const canvas = $('#living-canvas');
   canvas?.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-  for (const element of [$('#wp-img'), $('#wp-video')]) if (element) element.style.transform = '';
+  for (const element of [$('#wp-img'), $('#wp-video')]) if (element) {
+    element.style.removeProperty('--living-scale');
+    element.style.removeProperty('--living-x');
+    element.style.removeProperty('--living-y');
+  }
   document.body.dataset.living = 'off';
 }
 

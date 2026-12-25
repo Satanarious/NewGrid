@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<defs>
+  <linearGradient id="bg" x1="24" y1="16" x2="166" y2="182" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#f9fafb"/><stop offset=".52" stop-color="#f8f9fa"/><stop offset="1" stop-color="#bcbdbe"/>
+  </linearGradient>
+  <linearGradient id="shine" x1="40" y1="20" x2="128" y2="160" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#fff" stop-opacity=".24"/><stop offset=".52" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<circle cx="96" cy="96" r="94" fill="#aeaeaf"/>
+<circle cx="96" cy="96" r="91" fill="url(#bg)"/>
+<circle cx="96" cy="96" r="90" fill="url(#shine)"/>
+<circle cx="96" cy="96" r="90" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<g transform="translate(45 45) scale(4.25)" fill="#111522"><path d="M4 2.8A3.6 3.6 0 1 0 4 10a3.6 3.6 0 0 0 0-7.2zm7.6 0v18.4h7.2a5.2 5.2 0 1 1 0-10.4 4 4 0 1 1 0-8zm7.2 0v8a4 4 0 1 0 0-8zm0 8v10.4A5.2 5.2 0 0 0 24 16a5.2 5.2 0 0 0-5.2-5.2zm-7.7-7.206L0 21.199h8.8l2.3-3.64Z"/></g>
+</svg>

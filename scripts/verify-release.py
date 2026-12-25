@@ -59,14 +59,16 @@ with open_verified(CHROME) as chrome_zip, open_verified(FIREFOX) as firefox_zip:
     assert not any(name.startswith("NewGrid/") for name in firefox_files), "Firefox archive has an unwanted top-level folder"
     assert chrome_files.keys() == firefox_files.keys(), "Chrome and Firefox runtime file sets differ"
     assert REQUIRED_MODULES <= chrome_files.keys(), "A feature module is missing from the runtime packages"
+    assert b"export function displayLayout" in chrome_files["shared/settings.js"], "Responsive layout helper is missing"
+    assert b"Phone presentation reflows imported desktop pages" in chrome_files["newtab/newtab.css"], "Mobile layout fix is missing"
 
     chrome_manifest = json.loads(chrome_files["manifest.json"])
-    assert chrome_manifest["version"] == VERSION == "1.1.0"
+    assert chrome_manifest["version"] == VERSION == "1.2.0"
     assert chrome_manifest["background"]["service_worker"] == "background.js"
     assert {"storage", "unlimitedStorage", "activeTab", "search"} <= set(chrome_manifest["permissions"])
 
     firefox_manifest = json.loads(firefox_files["manifest.json"])
-    assert firefox_manifest["version"] == VERSION == "1.1.0"
+    assert firefox_manifest["version"] == VERSION == "1.2.0"
     assert firefox_manifest["background"]["scripts"] == ["background.js"]
     assert "service_worker" not in firefox_manifest["background"]
     gecko = firefox_manifest["browser_specific_settings"]["gecko"]
@@ -94,10 +96,12 @@ with open_verified(SOURCE) as source_zip:
         "NewGrid/package-lock.json",
         "NewGrid/newtab/js/release-notes.js",
         "NewGrid/tests/e2e-release-notes.mjs",
+        "NewGrid/tests/e2e-mobile-layout.mjs",
         "NewGrid/scripts/make-firefox.mjs",
         "NewGrid/scripts/verify-release.py",
     }
     assert required_source <= source_files.keys(), "Firefox source package is incomplete"
+    assert not any(name.startswith("NewGrid/tests/artifacts/") for name in source_files), "Generated test artifacts leaked into the source package"
 
 for path in [CHROME, FIREFOX, XPI, SOURCE]:
     with open_verified(path) as archive:

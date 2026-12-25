@@ -1,7 +1,7 @@
 import { STORE_KEYS, LOCAL_PAGES } from '../../shared/defaults.js';
 import { read, write, onKeyChange } from '../../shared/storage.js';
 import { mergeSetting, effectiveLayout } from '../../shared/settings.js';
-import { normalize, defaultSite } from '../../shared/sites.js';
+import { normalize, defaultSite, normalizePageMeta } from '../../shared/sites.js';
 import { isNewGridTarget } from '../../shared/util.js';
 import { DEFAULT_THEME_STATE, normalizeThemeState } from '../../shared/themes.js';
 import { normalizeWallpaper } from '../../shared/wallpaper.js';
@@ -11,6 +11,7 @@ import {
 } from '../../shared/workspaces.js';
 import { DEFAULT_LATER_STATE, normalizeLaterState } from '../../shared/later.js';
 import { DEFAULT_INSIGHTS_STATE, normalizeInsights } from '../../shared/insights.js';
+import { DEFAULT_SESSIONS_STATE, normalizeSessions } from '../../shared/sessions.js';
 
 export const state = {
   pages: [[]],
@@ -23,6 +24,7 @@ export const state = {
   workspaceStore: null,
   later: structuredClone(DEFAULT_LATER_STATE),
   insights: structuredClone(DEFAULT_INSIGHTS_STATE),
+  sessions: structuredClone(DEFAULT_SESSIONS_STATE),
   currentPage: 0,
   perms: { favicon: false },
 };
@@ -37,6 +39,7 @@ export const hooks = {
   renderWorkspaces: () => {},
   renderLater: () => {},
   renderInsights: () => {},
+  renderSessions: () => {},
   renderLiving: () => {},
 };
 
@@ -134,6 +137,7 @@ export async function loadAll() {
   applySnapshot(activeWorkspace(state.workspaceStore).snapshot);
   state.later = normalizeLaterState(stored[STORE_KEYS.later] || DEFAULT_LATER_STATE);
   state.insights = normalizeInsights(stored[STORE_KEYS.insights] || DEFAULT_INSIGHTS_STATE);
+  state.sessions = normalizeSessions(stored[STORE_KEYS.sessions] || DEFAULT_SESSIONS_STATE);
   state.currentPage = 0;
   // Materialize the active workspace in the legacy keys. This keeps the extension popup
   // and older versions compatible without moving or deleting the user's original shortcuts.
@@ -142,6 +146,7 @@ export async function loadAll() {
     [STORE_KEYS.workspaces]: state.workspaceStore,
     [STORE_KEYS.later]: state.later,
     [STORE_KEYS.insights]: state.insights,
+    [STORE_KEYS.sessions]: state.sessions,
   });
 }
 
@@ -197,19 +202,58 @@ export function listenForChanges() {
     if (!v) return;
     state.insights = normalizeInsights(v);
     hooks.renderInsights();
+    if (state.setting?.insightsView?.smartPage) hooks.renderGrid();
   });
+  onKeyChange(STORE_KEYS.sessions, (v) => {
+    if (!v) return;
+    state.sessions = normalizeSessions(v);
+    hooks.renderSessions();
+  });
+}
+
+const pageHistory = [];
+
+function announceUndo() {
+  document.dispatchEvent(new CustomEvent('newgrid-undo-change', { detail: { available: pageHistory.length > 0 } }));
 }
 
 export async function savePages(mutate) {
   const cap = effectiveLayout(state.setting).capacity;
+  const before = structuredClone(state.pages);
+  const beforePage = state.currentPage;
   const pages = structuredClone(state.pages);
   const result = await mutate(pages);
   state.pages = normalize(pages, cap);
-  state.siteStore = { ...state.siteStore, sites: structuredClone(state.pages), redirectVersion: state.siteStore.redirectVersion || '', updatedIconVersion: state.siteStore.updatedIconVersion || '11.0.41' };
+  if (JSON.stringify(before) !== JSON.stringify(state.pages)) {
+    pageHistory.push({ pages: before, currentPage: beforePage });
+    if (pageHistory.length > 20) pageHistory.shift();
+    announceUndo();
+  }
+  state.siteStore = { ...state.siteStore, sites: structuredClone(state.pages), pageMeta: normalizePageMeta(state.siteStore.pageMeta, state.pages.length), redirectVersion: state.siteStore.redirectVersion || '', updatedIconVersion: state.siteStore.updatedIconVersion || '11.0.41' };
   state.currentPage = Math.min(state.currentPage, state.pages.length - 1);
   await persistActiveWorkspace([STORE_KEYS.site]);
   hooks.renderGrid();
   return result;
+}
+
+export async function undoLastPages() {
+  const previous = pageHistory.pop();
+  if (!previous) return false;
+  state.pages = normalize(structuredClone(previous.pages), effectiveLayout(state.setting).capacity);
+  state.currentPage = Math.min(previous.currentPage, state.pages.length - 1);
+  state.siteStore = { ...state.siteStore, sites: structuredClone(state.pages), pageMeta: normalizePageMeta(state.siteStore.pageMeta, state.pages.length) };
+  await persistActiveWorkspace([STORE_KEYS.site]);
+  hooks.renderGrid();
+  announceUndo();
+  return true;
+}
+
+export async function savePageMeta(index, patch) {
+  const pageMeta = normalizePageMeta(state.siteStore.pageMeta, state.pages.length);
+  pageMeta[index] = { ...pageMeta[index], ...patch };
+  state.siteStore = { ...state.siteStore, pageMeta };
+  await persistActiveWorkspace([STORE_KEYS.site]);
+  hooks.renderGrid();
 }
 
 export async function saveSetting(setting) {
@@ -250,6 +294,13 @@ export async function saveInsights(insights) {
   state.insights = normalizeInsights(insights);
   await write(STORE_KEYS.insights, state.insights);
   hooks.renderInsights();
+  if (state.setting?.insightsView?.smartPage) hooks.renderGrid();
+}
+
+export async function saveSessions(sessions) {
+  state.sessions = normalizeSessions(sessions);
+  await write(STORE_KEYS.sessions, state.sessions);
+  hooks.renderSessions();
 }
 
 export function currentWorkspace() {

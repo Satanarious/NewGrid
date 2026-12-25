@@ -1,10 +1,11 @@
 import { STORE_KEYS } from '../shared/defaults.js';
 import { read, write } from '../shared/storage.js';
 import { mergeSetting } from '../shared/settings.js';
-import { addSite, allSites, capacityOf, defaultSite, normalize } from '../shared/sites.js';
+import { addSite, allSites, capacityOf, defaultSite, normalize, findPos, getItem, removeById, moveIntoFolder } from '../shared/sites.js';
 import { normalizeUrl, readFileAsDataUrl } from '../shared/util.js';
 import { getActiveTheme, isDarkTheme } from '../shared/themes.js';
 import { normalizeLaterState, upsertLaterItem } from '../shared/later.js';
+import { normalizeWorkspaceStore, replaceWorkspaceSnapshot } from '../shared/workspaces.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('add-form');
@@ -24,7 +25,9 @@ let icon = { kind: 'text', src: '', natW: 0, natH: 0, zoom: 1 };
 let loadToken = 0;
 let letterTouched = false;
 let duplicate = false;
+let duplicateItem = null;
 let duplicateTimer = 0;
+let duplicateCheckToken = 0;
 let saving = false;
 
 function setStatus(message = '', state = '') {
@@ -59,8 +62,11 @@ function renderPreview() {
   image.classList.toggle('favicon', icon.kind === 'favicon');
   $('preview-letter').classList.toggle('hide', hasImage);
   if (hasImage && image.src !== icon.src) image.src = icon.src;
+  image.style.transform = `scale(${icon.zoom || 1})`;
   if (!hasImage) image.removeAttribute('src');
-  addButton.querySelector('span').textContent = duplicate ? 'Add anyway' : 'Add to NewGrid';
+  $('icon-zoom-label').classList.toggle('hide', !hasImage);
+  $('icon-zoom').value = icon.zoom || 1;
+  addButton.querySelector('span').textContent = duplicate && !$('duplicate-copy').checked ? 'Update existing shortcut' : 'Add to NewGrid';
 }
 
 function validImageLink(value) {
@@ -121,7 +127,7 @@ async function detectIcon(tab) {
 async function applyTheme() {
   const stored = await read(STORE_KEYS.theme, { active: 'midnight', custom: [] });
   const theme = getActiveTheme(stored);
-  for (const [key, value] of Object.entries(theme.colors)) document.documentElement.style.setProperty(`--theme-${key}`, value);
+  for (const [key, value] of Object.entries(theme.colors)) document.documentElement.style.setProperty(`--theme-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`, value);
   document.documentElement.style.colorScheme = isDarkTheme(theme) ? 'dark' : 'light';
 }
 
@@ -144,28 +150,72 @@ async function prefill() {
   }
 }
 
-async function readGrid() {
-  const [siteStore, settingStore] = await Promise.all([
+async function readGrid(workspaceId = $('target-workspace').value) {
+  const [siteStore, settingStore, workspaceValue] = await Promise.all([
     read(STORE_KEYS.site, { sites: [] }),
     read(STORE_KEYS.setting, { setting: {} }),
+    read(STORE_KEYS.workspaces, null),
   ]);
-  const setting = mergeSetting(settingStore.setting);
+  const workspaceStore = normalizeWorkspaceStore(workspaceValue);
+  const workspace = workspaceStore?.workspaces.find((item) => item.id === workspaceId) || workspaceStore?.workspaces.find((item) => item.id === workspaceStore.activeId);
+  const site = workspace?.snapshot.site || siteStore;
+  const settingRaw = workspace?.snapshot.setting || settingStore;
+  const setting = mergeSetting(settingRaw.setting);
   const capacity = capacityOf(setting.layout);
-  const pages = normalize(siteStore.sites?.length ? siteStore.sites : [[]], capacity);
-  return { pages, capacity };
+  const pages = normalize(structuredClone(site.sites?.length ? site.sites : [[]]), capacity);
+  return { pages, capacity, siteStore: site, settingStore: settingRaw, workspaceStore, workspace };
+}
+
+function renderDestinationPages(pages, siteStore = null) {
+  const pageSelect = $('target-page');
+  const previous = pageSelect.value;
+  const meta = pages.map((_, index) => siteStore?.pageMeta?.[index]?.name ? `${siteStore.pageMeta[index].name} · Page ${index + 1}` : statePageName(index));
+  pageSelect.replaceChildren(...pages.map((_, index) => new Option(meta[index], String(index))), new Option('New page', 'new'));
+  pageSelect.value = pages.some((_, index) => String(index) === previous) ? previous : '0';
+  renderDestinationFolders(pages);
+}
+
+function statePageName(index) {
+  return `Page ${index + 1}`;
+}
+
+function renderDestinationFolders(pages) {
+  const select = $('target-folder');
+  const page = pages[Number($('target-page').value)] || [];
+  select.replaceChildren(new Option('No folder', ''), ...page.filter((item) => item.children).map((folder) => new Option(folder.name, folder.id)));
+}
+
+async function setupDestinations() {
+  const { pages, workspaceStore } = await readGrid('');
+  const select = $('target-workspace');
+  const workspaces = workspaceStore?.workspaces || [{ id: 'main', name: 'Main' }];
+  select.replaceChildren(...workspaces.map((workspace) => new Option(workspace.name, workspace.id)));
+  select.value = workspaceStore?.activeId || 'main';
+  renderDestinationPages(pages, (await readGrid()).siteStore);
+}
+
+function clearDuplicate() {
+  duplicate = false;
+  duplicateItem = null;
+  $('duplicate-note').classList.add('hide');
+  $('duplicate-copy-label').classList.add('hide');
 }
 
 async function checkDuplicate() {
+  const token = ++duplicateCheckToken;
   const target = normalizeUrl(urlInput.value);
   if (!target) {
-    duplicate = false;
-    $('duplicate-note').classList.add('hide');
+    clearDuplicate();
     renderPreview();
     return;
   }
   const { pages } = await readGrid();
-  duplicate = allSites(pages).some((site) => normalizeUrl(site.target) === target);
+  // A slower workspace/storage read must never apply to a newer URL or target.
+  if (token !== duplicateCheckToken || normalizeUrl(urlInput.value) !== target) return;
+  duplicateItem = allSites(pages).find((site) => normalizeUrl(site.target) === target) || null;
+  duplicate = Boolean(duplicateItem);
   $('duplicate-note').classList.toggle('hide', !duplicate);
+  $('duplicate-copy-label').classList.toggle('hide', !duplicate);
   renderPreview();
 }
 
@@ -179,8 +229,19 @@ letterInput.addEventListener('input', () => {
   renderPreview();
 });
 colorInput.addEventListener('input', renderPreview);
+$('target-workspace').addEventListener('change', async () => {
+  const { pages, siteStore } = await readGrid();
+  renderDestinationPages(pages, siteStore);
+  await checkDuplicate();
+});
+$('target-page').addEventListener('change', async () => renderDestinationFolders((await readGrid()).pages));
+$('duplicate-copy').addEventListener('change', renderPreview);
+$('icon-zoom').addEventListener('input', (event) => { icon.zoom = Number(event.target.value); $('preview-image').style.transform = `scale(${icon.zoom})`; });
 urlInput.addEventListener('input', () => {
   clearTimeout(duplicateTimer);
+  ++duplicateCheckToken;
+  clearDuplicate();
+  renderPreview();
   duplicateTimer = setTimeout(checkDuplicate, 180);
   try {
     $('current-host').textContent = new URL(normalizeUrl(urlInput.value)).hostname || 'Website';
@@ -216,9 +277,7 @@ $('reset-icon').addEventListener('click', () => {
   renderPreview();
 });
 
-$('icon-file').addEventListener('change', async (event) => {
-  const file = event.target.files[0];
-  event.target.value = '';
+async function processIconFile(file) {
   if (!file) return;
   if (!file.type.startsWith('image/')) return setStatus('Choose an image file.', 'error');
   if (file.size > MAX_FILE) return setStatus('Choose an image smaller than 10 MB.', 'error');
@@ -241,7 +300,30 @@ $('icon-file').addEventListener('change', async (event) => {
   } catch {
     setStatus('This image could not be read. Try a different file.', 'error');
   }
+}
+
+$('icon-file').addEventListener('change', async (event) => {
+  await processIconFile(event.target.files[0]);
+  event.target.value = '';
 });
+const previewDrop = $('icon-preview');
+previewDrop.addEventListener('dragover', (event) => { event.preventDefault(); previewDrop.classList.add('accepting'); });
+previewDrop.addEventListener('dragleave', () => previewDrop.classList.remove('accepting'));
+previewDrop.addEventListener('drop', (event) => { event.preventDefault(); previewDrop.classList.remove('accepting'); processIconFile(event.dataTransfer.files[0]); });
+document.addEventListener('paste', (event) => {
+  const image = [...(event.clipboardData?.items || [])].find((item) => item.type.startsWith('image/'));
+  if (image) { event.preventDefault(); processIconFile(image.getAsFile()); }
+});
+
+async function saveDestination(grid, pages) {
+  const normalized = normalize(pages, grid.capacity);
+  const site = { ...grid.siteStore, sites: normalized, redirectVersion: grid.siteStore.redirectVersion || '', updatedIconVersion: grid.siteStore.updatedIconVersion || '11.0.41' };
+  if (grid.workspaceStore && grid.workspace) {
+    const workspaceStore = replaceWorkspaceSnapshot(grid.workspaceStore, grid.workspace.id, { ...grid.workspace.snapshot, site });
+    await write(STORE_KEYS.workspaces, workspaceStore);
+    if (grid.workspaceStore.activeId === grid.workspace.id) await write(STORE_KEYS.site, site);
+  } else await write(STORE_KEYS.site, site);
+}
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -261,8 +343,11 @@ form.addEventListener('submit', async (event) => {
   addButton.querySelector('span').textContent = 'Adding…';
   setStatus('Saving shortcut…');
   try {
-    const { pages, capacity } = await readGrid();
-    const item = defaultSite({
+    clearTimeout(duplicateTimer);
+    await checkDuplicate();
+    const grid = await readGrid();
+    const { pages, capacity } = grid;
+    let item = defaultSite({
       name,
       target,
       type: 'web',
@@ -277,10 +362,28 @@ form.addEventListener('submit', async (event) => {
         x: 0, y: 0, fx: 0, fy: 0, bg: colorInput.value,
       };
     }
-    addSite(pages, item, capacity, 0);
-    await write(STORE_KEYS.site, { sites: normalize(pages, capacity), redirectVersion: '', updatedIconVersion: '11.0.41' });
-    setStatus('Shortcut added to your grid.', 'success');
-    addButton.querySelector('span').textContent = 'Added';
+    const updating = duplicateItem && !$('duplicate-copy').checked;
+    if (updating) {
+      const position = findPos(pages, duplicateItem.id);
+      const previous = position ? getItem(pages, position) : duplicateItem;
+      item = { ...item, id: previous.id, uuid: previous.uuid, createdAt: previous.createdAt };
+      if (position) removeById(pages, previous.id);
+    }
+    const pageValue = $('target-page').value;
+    const folderId = $('target-folder').value;
+    if (folderId && !updating) {
+      const pageIndex = Number(pageValue) || 0;
+      if (!pages[pageIndex]) pages[pageIndex] = [];
+      const folder = pages[pageIndex].find((entry) => entry.id === folderId && entry.children);
+      if (folder) folder.children.push(item);
+      else addSite(pages, item, capacity, pageIndex);
+    } else if (folderId && updating) {
+      addSite(pages, item, capacity, Number(pageValue) || 0);
+      moveIntoFolder(pages, item.id, folderId);
+    } else addSite(pages, item, capacity, pageValue === 'new' ? pages.length : Number(pageValue) || 0);
+    await saveDestination(grid, pages);
+    setStatus(updating ? 'Shortcut updated in your grid.' : 'Shortcut added to your grid.', 'success');
+    addButton.querySelector('span').textContent = updating ? 'Updated' : 'Added';
     if ($('open-after').checked) openNewGrid();
   } catch {
     addButton.querySelector('span').textContent = 'Try again';
@@ -332,4 +435,6 @@ function openNewGrid() {
 
 $('open-newtab').addEventListener('click', openNewGrid);
 
-await Promise.all([applyTheme(), prefill()]);
+await applyTheme();
+await setupDestinations();
+await prefill();

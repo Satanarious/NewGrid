@@ -3,3 +3,8 @@ node_modules/
 release/
 *.crx
 *.pem
+.keys/
+tests/artifacts/
+showcase/work/
+showcase/output/
+showcase/reference/

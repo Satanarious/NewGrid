@@ -1,11 +1,11 @@
-import { state, saveInsights, currentWorkspace } from './context.js';
+import { state, saveInsights, saveSetting, currentWorkspace } from './context.js';
 import { DEFAULT_INSIGHTS_STATE, summarizeInsights } from '../../shared/insights.js';
 import { $, esc, html } from '../../shared/util.js';
 import { confirmDialog } from './confirm.js';
 import { openTarget } from './launcher.js';
 
 function metric(value, label) {
-  return `<div class="insight-metric"><strong>${Number(value).toLocaleString()}</strong><span>${esc(label)}</span></div>`;
+  return `<div class="insight-metric"><strong>${typeof value === 'number' ? value.toLocaleString() : esc(value)}</strong><span>${esc(label)}</span></div>`;
 }
 
 function usageRows(items, empty) {
@@ -16,7 +16,9 @@ function usageRows(items, empty) {
 export function renderInsights() {
   const summary = summarizeInsights(state.insights, state.pages, currentWorkspace().id);
   const week = summary.days.reduce((sum, day) => sum + day.count, 0);
-  $('#insight-metrics').replaceChildren(html(`${metric(summary.total, 'All-time launches')}${metric(summary.current, `In ${currentWorkspace().name}`)}${metric(week, 'Last 7 days')}`));
+  const trend = summary.trend > 0 ? `+${summary.trend}%` : `${summary.trend}%`;
+  $('#insights-smart-page').checked = !!state.setting.insightsView.smartPage;
+  $('#insight-metrics').replaceChildren(html(`${metric(summary.total, 'All-time launches')}${metric(summary.current, `In ${currentWorkspace().name}`)}${metric(week, 'Last 7 days')}${metric(trend, 'Versus previous week')}`));
   const max = Math.max(1, ...summary.days.map((day) => day.count));
   $('#insight-chart').replaceChildren(html(summary.days.map((day) => `<div class="chart-day" title="${day.count} launches on ${day.day}"><span class="chart-value">${day.count || ''}</span><i style="--bar-height:${Math.max(day.count ? 12 : 2, day.count / max * 100)}%"></i><small>${new Intl.DateTimeFormat(undefined, { weekday: 'narrow' }).format(new Date(`${day.day}T12:00:00`))}</small></div>`).join('')));
   $('#insight-most-used').replaceChildren(html(usageRows(summary.mostUsed, 'Launch a shortcut from this workspace to begin your private insights.')));
@@ -35,6 +37,9 @@ export function bindInsights() {
   document.addEventListener('newgrid-open-insights', openInsights);
   $('#overlay-insights .close').addEventListener('click', () => $('#overlay-insights').classList.add('hide'));
   $('#overlay-insights').addEventListener('click', (event) => { if (event.target.id === 'overlay-insights') $('#overlay-insights').classList.add('hide'); });
+  $('#insights-smart-page').addEventListener('change', async (event) => {
+    await saveSetting({ ...state.setting, insightsView: { smartPage: event.target.checked } });
+  });
   $('#insights-reset').addEventListener('click', async () => {
     const ok = await confirmDialog({ title: 'Clear launch insights', message: 'Reset all local launch counts and activity? Your shortcuts and workspaces are not changed.', okText: 'Clear insights', danger: true });
     if (ok) await saveInsights(structuredClone(DEFAULT_INSIGHTS_STATE));

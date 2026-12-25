@@ -1,0 +1,25 @@
+{
+  "title": "NewGrid 1.2.0 — Your corner of the internet",
+  "format": "1920x1080, 30 fps, H.264, AAC stereo",
+  "style": "Atmospheric dark stage, live product UI, deliberate camera close-ups, animated pointer and click rings, original electronic score",
+  "scenes": [
+    {"id":"intro","title":"Your corner of the internet. Beautifully organized.","focus":"Identity and local-first positioning"},
+    {"id":"grid","title":"Everything you love. Right where you want it.","focus":"Fluid insertion, reflow and quick add"},
+    {"id":"folders","title":"Group more. Clutter less.","focus":"Folders, internal reorder and drag back to grid"},
+    {"id":"motion","title":"Every page turn has a personality.","focus":"19 animation modes, named pages, infinite turns and Motion Lab"},
+    {"id":"layout","title":"Tune the grid to your rhythm.","focus":"Rows, columns, gaps, icon sizing and icon editor"},
+    {"id":"wallpaper","title":"Set the scene. Then make it move.","focus":"Wallpaper library, crop, living motion and generated palettes"},
+    {"id":"search","title":"Search without breaking your flow.","focus":"Engines, categories, recents, suggestions and bangs"},
+    {"id":"themes","title":"A look that feels like you.","focus":"12 presets, custom theme builder, fonts, contrast and safe CSS"},
+    {"id":"power","title":"Small shortcuts. Serious speed.","focus":"Multi-select, duplication, keyboard editing and Undo"},
+    {"id":"workspaces","title":"A different space for every state of mind.","focus":"Workspaces and command palette"},
+    {"id":"popup","title":"See it. Save it. Find it instantly.","focus":"Current-site extension popup, editable metadata, destinations and icon controls"},
+    {"id":"later","title":"Not now does not mean never.","focus":"Later Shelf notes, tags, search, reminders and archive"},
+    {"id":"insights","title":"Your habits. Your data. Nothing leaves.","focus":"Private launch insights and Frequently used smart page"},
+    {"id":"sessions","title":"Pick up exactly where you left off.","focus":"Named, restorable tab sessions"},
+    {"id":"boards","title":"Share the setup. Keep the control.","focus":"Portable boards and selective imports"},
+    {"id":"backup","title":"Move devices. Not your shortcuts around.","focus":"Full backups, category selection, merge and restore points"},
+    {"id":"mobile","title":"Your desktop layout. Beautifully at home on mobile.","focus":"Responsive imported layouts"},
+    {"id":"closing","title":"Make every new tab feel like yours.","focus":"Local-only privacy and closing identity"}
+  ]
+}

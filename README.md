@@ -1,16 +1,27 @@
 <p align="center">
-    <picture>
-      <img alt="NewGrid" src="icons\icon128.png" width="200">
-    </picture>
-  </a>
+  <img alt="NewGrid" src="icons/icon128.png" width="160">
 </p>
 
 <h1 align="center">NewGrid</h1>
-<h3 align="center">Less Clutter. More Control.</h3>
+<p align="center"><strong>Less clutter. More control.</strong></p>
+<p align="center">
+  A private, local-first new tab for Chrome, Edge, and Firefox. Organize your favourite websites into a fluid grid, create independent workspaces, and make every detail your own—without accounts, cloud sync, analytics, or tracking.
+</p>
 
-A local-only Chrome/Edge/Firefox new tab extension which allows for a grid-based layout of your favourite websites. No accounts, backup locally. Everything lives in `chrome.storage.local` and IndexedDB.
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/newgrid/blmoejlifahndadkjaiogklgbgfifoca"><strong>Chrome / Edge</strong></a> ·
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/newgrid/"><strong>Firefox</strong></a> ·
+  <a href="CHANGELOG.md"><strong>Release notes</strong></a> ·
+  <a href="PRIVACY.md"><strong>Privacy</strong></a>
+</p>
 
-<p align=center>
+<p align="center">
+  <img alt="Version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-7895ff">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-35b982">
+  <img alt="Local first" src="https://img.shields.io/badge/data-local--first-9b7ede">
+</p>
+
+<p align="center">
 <a href="https://smollaunch.com" target="_blank" rel="noopener">
   <img src="https://smollaunch.com/badges/featured.svg" alt="NewGrid — Featured on Smol Launch" loading="lazy" width="250" height="60" />
 </a>
@@ -24,46 +35,45 @@ A local-only Chrome/Edge/Firefox new tab extension which allows for a grid-based
 
 ### Chrome / Edge
 
-1. Open `chrome://extensions` (or `edge://extensions`) and turn on Developer mode.
-2. Click **Load unpacked** and select this folder.
-3. Open a new tab.
+Install NewGrid from the [Chrome Web Store](https://chromewebstore.google.com/detail/newgrid/blmoejlifahndadkjaiogklgbgfifoca), then open a new tab.
+
+For local development, open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked**, and select this repository.
 
 ### Firefox
 
-1. Install from [addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/newgrid/), or load it temporarily:
-2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and pick `release/NewGrid-x.y.z-firefox.xpi`.
-3. Open a new tab.
+Install the signed release from [addons.mozilla.org](https://addons.mozilla.org/en-US/firefox/addon/newgrid/), then open a new tab.
 
-Temporary add-ons are removed when Firefox closes, and a new-tab override loaded this way resets between sessions — for daily use, install the signed version from AMO.
+For a temporary development install, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select `release/NewGrid-x.y.z-firefox.xpi`. Temporary add-ons are removed when Firefox closes, and a new-tab override loaded this way resets between sessions.
+
+## New in 1.2.0
+
+Fluid insertion reflow, 19 cinematic page turns, Motion Lab, power editing with 20-step Undo, smarter search and command chains, selective recovery with five local restore points, and optional Tab Sessions. Upgrades preserve existing shortcuts, themes, workspaces, and settings.
 
 <p align="center">
-<a href="https://chromewebstore.google.com/detail/newgrid/blmoejlifahndadkjaiogklgbgfifoca">
-<img src="icons\chrome_web_store.png" width=220></img>
-</a>
-<a href="https://addons.mozilla.org/en-US/firefox/addon/newgrid/">
-<img src="icons\firefox_add_on.svg" width=180></img>
-</a>
+  <img alt="NewGrid 1.2.0 release highlights" src="screenshots/release-1.2.0-desktop.png" width="1000">
 </p>
 
-# Screenshots
+See the [complete release history](CHANGELOG.md).
+
+## Screenshots
 
 <table>
 <tr>
-<th>Full View</th>
-<th>Command Palette</th>
+<th>Personalized grid</th>
+<th>Command palette</th>
 </tr>
-  <tr>
-    <td><img src="screenshots/full.png" alt="full-view" width=500></td>
-    <td><img src="screenshots/command_palette.png" alt="command-palette" width="500"></td>
-  </tr>
 <tr>
-<th>Themes</th>
-<th>Workspaces</th>
+<td><img src="store-assets/chrome/final/01-personalised-grid.png" alt="NewGrid personalized shortcut grid" width="500"></td>
+<td><img src="store-assets/chrome/final/02-command-palette.png" alt="NewGrid command palette" width="500"></td>
 </tr>
-  <tr>
-    <td><img src="screenshots/themes.png" alt="Themes" width="500"></td>
-    <td><img src="screenshots/workspaces.png" alt="Workspaces" width="500"></td>
-  </tr>
+<tr>
+<th>Themes and living wallpapers</th>
+<th>Independent workspaces</th>
+</tr>
+<tr>
+<td><img src="store-assets/chrome/final/03-themes-and-wallpapers.png" alt="NewGrid themes and wallpaper controls" width="500"></td>
+<td><img src="store-assets/chrome/final/04-workspaces.png" alt="NewGrid workspaces" width="500"></td>
+</tr>
 </table>
 
 ## Firefox support
@@ -91,14 +101,17 @@ When you submit a new version to [AMO](https://addons.mozilla.org/developers/), 
 
 | Area | What works |
 | --- | --- |
-| Icon grid | Pages of icons with automatic new pages when the grid fills, page dots and optional arrows, mouse-wheel and arrow-key paging, drag to reorder, right-click to edit, and middle-click to open a site in a new tab |
+| Icon grid | Pages of icons with automatic new pages when the grid fills, page dots and optional arrows, mouse-wheel and arrow-key paging, live insertion reflow while dragging, right-click editing, and middle-click to open a site in a new tab |
+| Quick add | Paste a URL onto the new tab, drag a link onto a page or folder, or drop it on a page dot. NewGrid adds it with an Undo toast |
 | Grid layout | Default 3 × 6 layout. **Customize layout** unlocks independent row and column counts plus column and row spacing from −160 to 160 px. Screen zoom and page-turn buttons are configurable |
 | Icon appearance | Independent glyph and tile-background sizing, square-to-circle corner radius, opacity, optional shadows, staggered entrance animation, minimalist mode, and optional hidden icon names |
 | Folders | Drag one icon onto another to create a folder, or drag onto an existing folder to add to it. Flip-open dialog with rename, open all, release and confirmed deletion. The dialog shows up to 6 × 4 icons and scrolls beyond that; the tile previews the first nine icons in a centred 3 × 3 grid |
 | Sites | Add, edit and delete shortcuts with a name, URL, website icon, custom image up to 15 MB, or a coloured text tile with up to four characters |
 | Extension popup | Click the pinned NewGrid extension action to add the current website without opening the editor. The title, URL and available icon are detected automatically and remain editable. Paste an image link, upload a local image, choose a tile colour and two fallback letters, reset the icon, receive duplicate warnings, optionally open NewGrid after adding, or save the page to Later Shelf with a reminder |
 | Icon editor | Website, image or text icons with drag positioning, cursor-centred zoom, fit/fill controls, arrow-key nudging, crop previews and a faded preview of hidden areas. Choose a tile background colour, including transparent |
-| Page turns | Nine animations: slide, slide ease-in, kick back, fade, zoom, flip, carousel, drop and blur. While dragging an icon, hover over the invisible strips beside the grid to change pages |
+| Page turns | Nineteen layered effects: Silk Slide, Momentum Surge, Elastic Ricochet, Prism Dissolve, Depth Dive, Cube Flip, Orbit Carousel, Gravity Cascade, Focus Rift, Snake Crawl, Cylinder Roll X/Y, Wheel Roll, Accordion, direction-aware Page Turn, Helix Twist, Origami Fold, Liquid Wave and Portal Warp. Navigation wraps in both directions and single pages animate into themselves; the active dot expands into a numbered page pill. While dragging an icon, hover over the invisible strips beside the grid to change pages |
+| Motion Lab | Preview every transition, tune speed and intensity, randomize page turns, or use low-power motion. The system reduced-motion preference always takes priority |
+| Power editing | Select and multi-drag shortcuts, duplicate them, move them between pages, use `Alt + Arrow` for precise keyboard placement, and undo up to 20 grid changes |
 
 ### Search and productivity
 
@@ -107,10 +120,12 @@ When you submit a new version to [AMO](https://addons.mozilla.org/developers/), 
 | Search engines | DuckDuckGo, Ecosia, PrivacyWall, Google, Qwant, Bing, Brave, Perplexity, Yahoo, Baidu, Yandex, Sogou and 360, plus custom engines using `%s`. Available result-type tabs include Web, Images, News, Videos and Maps |
 | Browser-default search | With Google selected on the Web tab in Chromium, Enter uses the browser's default search provider through `chrome.search`. Other engines and categories open directly on their own sites; Firefox always uses the engine menu |
 | Search box controls | Adjust size, corner radius, opacity and shadow; hide the category tabs or search button; retain typed text between tabs; or hide the entire search box. Link and search-result opening preferences are independent |
-| Command palette | Press `Ctrl/Cmd + K` to fuzzy-search and launch shortcuts, run actions, switch workspaces and save results to Later Shelf. Arithmetic and unit conversions are evaluated locally, with keyboard navigation and copy-on-enter |
+| Command palette | Press `Ctrl/Cmd + K` to fuzzy-search shortcuts and folders, launch actions, switch workspaces and save results to Later Shelf. Arithmetic and unit conversions run locally. Custom bangs and named command chains can open links, search, navigate pages, or switch workspaces |
 | Workspaces | Create, switch, duplicate, rename and delete complete spaces, each with its own shortcuts, layout, search settings, theme and wallpaper. Existing shortcuts migrate additively into **Main**, preserving pre-workspace installations |
-| Later Shelf | Save pages from the new tab, command palette or extension popup. Add no reminder, tomorrow-morning, weekend or next-week reminders; open, archive, restore and remove saved pages. Opening an item archives it automatically |
-| Launch insights | On-device counts for NewGrid shortcut launches only: seven-day activity, most-used and overlooked shortcuts, per-workspace totals and a reset control. NewGrid does not read browser history |
+| Later Shelf | Save pages from the new tab, command palette or extension popup. Search, add notes and tags, pin items, snooze them, and choose tomorrow-morning, weekend or next-week reminders. Open, archive, restore and remove saved pages; opening an item archives it automatically |
+| Tab sessions | Save up to 100 restorable HTTP(S) tabs from the current window under a custom name, then reopen them in this window or a new one. The optional `tabs` permission is requested only when saving a session |
+| Launch insights | On-device counts for NewGrid shortcut launches only: seven-day activity, most-used and overlooked shortcuts, per-workspace totals, an optional virtual Frequently Used page, and a reset control. NewGrid does not read browser history |
+| Feature discovery | Search the built-in feature guide, jump directly to a feature, view keyboard controls, or replay the release highlights |
 
 ### Appearance and personalization
 
@@ -121,6 +136,7 @@ When you submit a new version to [AMO](https://addons.mozilla.org/developers/), 
 | Wallpaper-generated themes | Generate four coordinated, contrast-aware palettes from the current wallpaper entirely on-device, then fine-tune every interface colour in the theme studio |
 | Living wallpapers | Add subtle drift/parallax, aurora or particle motion with adjustable intensity. Animation pauses in hidden tabs and respects the system's reduced-motion preference |
 | Interface styling | Theme-aware glass surfaces, blur, smooth drawer/dialog transitions, icon hover feedback and staggered entrances. Outfit is used for headings and controls, Inter for body text; icon-label size, colour and shadow are configurable |
+| Responsive layout | Desktop grids adapt to phone-sized screens with usable icon sizes, spacing and touch-friendly controls while preserving the original desktop layout and data |
 | Settings drawer | A right-side panel with dedicated sections for Links, View, Layout, Icons, Search box, Font, Themes, Wallpaper, Shareable boards, Custom search engines, Backup and privacy-related icon fetching |
 | Release highlights | A one-time, versioned feature tour introduces major additions after an update without changing existing shortcuts, themes or settings |
 
@@ -128,9 +144,10 @@ When you submit a new version to [AMO](https://addons.mozilla.org/developers/), 
 
 | Area | What works |
 | --- | --- |
-| Full backup | Export all stores to versioned JSON and import with either overwrite or additive merge. Workspaces, shortcuts, settings, search engines, themes, wallpaper metadata, Later Shelf and insights participate in both modes; legacy backups remain supported |
+| Full backup | Export all stores to versioned JSON and import with either overwrite or additive merge. Workspaces, shortcuts, settings, search engines, themes, wallpaper metadata, Later Shelf, insights and Tab Sessions participate in both modes; legacy backups remain supported |
+| Selective recovery | Preview import contents, choose categories before applying them, and keep five local restore points for recent changes |
 | Shareable boards | Export the current workspace or a single folder as portable JSON with shortcuts, icons, theme and wallpaper content. Local images are embedded when practical, with skipped oversized files reported. Imports validate content, regenerate colliding IDs and always merge rather than replace the current grid |
-| Local-first storage | Shortcuts, workspaces, themes, reminders and insights stay in `chrome.storage.local` and IndexedDB. No account, cloud sync, analytics or browsing-history access is required |
+| Local-first storage | Shortcuts, workspaces, themes, reminders, insights and saved sessions stay in `chrome.storage.local` and IndexedDB. No account, cloud sync, analytics or browsing-history access is required |
 | Optional network features | Searches, linked icons/wallpapers and other explicitly linked content use their respective sites. Third-party website-icon fetching is opt-in, off by default and clearly confirmed before use; without it, NewGrid uses local artwork or letter fallbacks |
 | Restore and migration | Restore default settings when needed. Existing user shortcuts are preserved during workspace migration, and imports support both current and legacy data formats |
 
@@ -142,6 +159,7 @@ background.js                 service worker and first-run initialization
 default.json                  starter shortcuts, layout and wallpaper imported on a fresh install
 package.json                  development, test, syntax-check and release commands
 PRIVACY.md                    storage, network-request and data-collection details
+CHANGELOG.md                  user-facing release history
 
 shared/                       pure logic and storage helpers shared by pages and tests
   defaults.js                 storage keys, default settings, built-in engines and starter icons
@@ -156,6 +174,8 @@ shared/                       pure logic and storage helpers shared by pages and
   commands.js                 fuzzy matching, local arithmetic and unit conversion
   palette.js                  wallpaper colour extraction and generated theme palettes
   boards.js                   portable-board validation, serialization and merge logic
+  sessions.js                 saved-window normalization, validation and merge logic
+  backup.js                   selective-backup groups, summaries and category filtering
   first-run.js                one-time default.json import on a fresh installation
   blobstore.js                IndexedDB storage for local wallpaper files
   icons.js                    website-icon URL and fallback helpers
@@ -182,6 +202,9 @@ newtab/
   js/insights-ui.js           activity chart, usage lists and privacy controls
   js/boards-ui.js             workspace/folder board import and export interface
   js/release-notes.js         one-time, versioned release-highlights popup
+  js/sessions-ui.js           optional tab access, saved windows and session restoration
+  js/quick-add.js             pasted and dragged URL creation on pages and folders
+  js/discovery.js             searchable feature guide and keyboard help
   js/confirm.js               in-page confirmation dialogs
   js/launcher.js              shortcut opening and browser-specific behavior
 
@@ -194,11 +217,14 @@ tests/
   features.test.mjs           workspace, command, Later Shelf, insight and board unit tests
   e2e-smoke.mjs               loads the unpacked extension and exercises core interactions
   e2e-features.mjs            wallpaper, icon editor and page-turn browser tests
+  e2e-animations.mjs          all 19 effects, infinite/self-loop paging and reduced motion
   e2e-themes.mjs              theme presets, customization, editing, import and export
   e2e-power-features.mjs      legacy migration, workspaces, palette, insights, boards and backups
+  e2e-expansion.mjs           power editing, command chains, quick add, recovery and tab sessions
   e2e-popup.mjs               current-page shortcut creation and popup behavior
   e2e-first-run.mjs           fresh-install starter-data import
   e2e-release-notes.mjs       release-popup presentation and persistence
+  e2e-mobile-layout.mjs       imported desktop grids, phone reflow and desktop preservation
   screenshots.mjs             captures the main development screenshot states
 
 scripts/
@@ -212,8 +238,10 @@ scripts/
   zip.mjs                     dependency-free ZIP writer and reader used by release builds
   make-store-screenshots.mjs  captures real extension states for store artwork
   compose-store-screenshots.py composes the final 1280 × 800 Chrome Web Store screenshots
+  make-animation-review.py   builds a visual review sheet for all page transitions
 
 store-assets/chrome/          final store screenshots, source captures and editable promo designs
+showcase/                     showcase capture scripts, local artwork and original score generator
 release/                      generated Chrome, CRX, Firefox and AMO source packages
 screenshots/                  development screenshots used in this README
 ```
@@ -228,11 +256,14 @@ npm run check          # syntax check of every entry module
 npx eslint .           # lint
 node tests/e2e-smoke.mjs   # loads the unpacked extension in a real browser
 node tests/e2e-features.mjs  # wallpaper library, custom icons, icon editor, page turns
+npm run test:animations      # every effect in both directions, wrapping and one-page loops
 node tests/e2e-themes.mjs    # presets, custom themes, editing, import and export
 npm run test:power           # real legacy migration, all seven features, boards and both backup modes
+npm run test:expansion       # power editing, command chains, quick add, recovery and tab sessions
 node tests/e2e-popup.mjs     # extension popup, current-page shortcuts and Later Shelf
 node tests/e2e-first-run.mjs # one-time starter-data import on a fresh install
 node tests/e2e-release-notes.mjs # release popup and seen-version persistence
+npm run test:mobile           # imported desktop backup on phone, with data preservation
 node tests/screenshots.mjs # writes development screenshots to ./screenshots
 node scripts/make-chrome.mjs   # builds release/NewGrid-<version>.zip (Chrome Web Store upload)
 node scripts/make-crx.mjs      # signs that zip into release/NewGrid-<version>.crx (sideloading)
@@ -255,7 +286,6 @@ MIT. See [LICENSE](LICENSE).
 
 ## Notes
 - `default.json` (a backup file) is imported silently the first time the extension is installed. It runs once, and only on a fresh install. Replace the file to change what new users start with. `tests/e2e-first-run.mjs` checks it.
-- Storage keys: `store-site`, `store-setting`, `store-search`, `store-wallpaper`, `store-theme`, `store-workspaces`, `store-later`, `store-insights`.
+- Storage keys: `store-site`, `store-setting`, `store-search`, `store-wallpaper`, `store-theme`, `store-workspaces`, `store-later`, `store-insights`, `store-tab-sessions`.
 - `unlimitedStorage` is requested because wallpaper files live in IndexedDB (Chrome only; Firefox has no quota to lift).
-- Icons are plain placeholders. Replace `icons/*.png` before distributing.
 - Cross-browser notes: `popup.js` opens the right new-tab page per browser (`chrome://newtab` vs `about:newtab`), and `launcher.js` guards `chrome.management` (Chromium-only) with a toast fallback on Firefox.

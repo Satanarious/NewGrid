@@ -8,7 +8,13 @@ import { reminderFor, upsertLaterItem, laterCounts, mergeLaterStates } from '../
 import { recordLaunch, summarizeInsights, mergeInsights, DEFAULT_INSIGHTS_STATE } from '../shared/insights.js';
 import { createBoard, parseBoard, mergeBoardPages } from '../shared/boards.js';
 import { themesFromPixels, contrast } from '../shared/palette.js';
-import { calculate, convertUnits, fuzzyScore } from '../shared/commands.js';
+import { calculate, convertUnits, fuzzyScore, normalizeCustomCommands } from '../shared/commands.js';
+import { normalizeBangs, resolveBang, rememberSearch } from '../shared/search.js';
+import { makeSession, mergeSessions, normalizeSessions } from '../shared/sessions.js';
+import { summarizeBackup, selectBackupData } from '../shared/backup.js';
+import { normalizePageMeta } from '../shared/sites.js';
+import { getActiveTheme } from '../shared/themes.js';
+import { scheduledWallpaperId } from '../shared/wallpaper.js';
 
 const legacySite = defaultSite({ name: 'Keep me', target: 'https://keep.example/' });
 
@@ -106,4 +112,55 @@ test('command helpers score fuzzy matches and calculate without eval', () => {
   assert.equal(calculate('10 / 0'), null);
   assert.equal(convertUnits('10 km in mi'), '6.21371192 mi');
   assert.equal(convertUnits('32 f to c'), '0 °C');
+});
+
+
+test('search bangs are validated, resolved, and recents stay bounded without duplicates', () => {
+  const bangs = normalizeBangs([{ trigger: '!Docs', template: 'https://docs.example/?q=%s' }, { trigger: 'bad space', template: 'https://bad.example/%s' }, { trigger: 'docs', template: 'https://duplicate.example/%s' }]);
+  assert.deepEqual(bangs, [{ trigger: 'docs', template: 'https://docs.example/?q=%s' }]);
+  assert.equal(resolveBang({ bangs }, '!docs local first').url, 'https://docs.example/?q=local%20first');
+  let search = { recent: [] };
+  for (let index = 0; index < 12; index++) search = rememberSearch(search, `query ${index % 10}`);
+  assert.equal(search.recent.length, 10);
+  assert.equal(new Set(search.recent).size, 10);
+});
+
+test('custom command chains normalize every step and reject unsupported actions', () => {
+  const commands = normalizeCustomCommands([{ id: 'command-one', name: 'Morning', steps: [{ type: 'page', value: '2' }, { type: 'url', value: 'https://example.com' }, { type: 'eval', value: 'alert(1)' }] }]);
+  assert.equal(commands.length, 1);
+  assert.equal(commands[0].steps.length, 2);
+  assert.equal(commands[0].steps[0].value, '2');
+  assert.deepEqual(normalizeCustomCommands([{ id: 'empty', name: 'Empty', steps: [{ type: 'eval', value: 'x' }] }]), []);
+});
+
+test('tab sessions discard restricted URLs, deduplicate tabs, and merge without losing current sessions', () => {
+  const session = makeSession('Research', [{ title: 'One', url: 'https://one.example' }, { title: 'Duplicate', url: 'https://one.example' }, { title: 'Internal', url: 'chrome://extensions' }]);
+  assert.equal(session.tabs.length, 1);
+  const other = makeSession('Second', [{ title: 'Two', url: 'https://two.example' }]);
+  assert.equal(mergeSessions({ items: [session] }, { items: [other] }).items.length, 2);
+  assert.deepEqual(normalizeSessions({ items: [{ id: 'invalid', tabs: [] }] }), { version: 1, items: [] });
+});
+
+test('selective backups expose a useful preview and only return selected stores', () => {
+  const data = { 'store-site': { sites: [[legacySite]] }, 'store-workspaces': { workspaces: [{ id: 'main' }] }, 'store-later': { items: [{}] }, 'store-theme': { custom: [{}] }, 'store-tab-sessions': { items: [{}] } };
+  assert.deepEqual(summarizeBackup(data), { workspaces: 1, shortcuts: 1, pages: 1, themes: 1, later: 1, sessions: 1 });
+  assert.deepEqual(Object.keys(selectBackupData(data, ['later', 'sessions'])), ['store-later', 'store-tab-sessions']);
+});
+
+test('page metadata and scheduled appearance survive old values with safe fallbacks', () => {
+  assert.deepEqual(normalizePageMeta([{ name: ' Work ', accent: '#AABBCC' }, { name: 'x'.repeat(50), accent: 'red' }], 3).map((item) => item.name), ['Work', 'x'.repeat(40), '']);
+  const wallpaper = { mode: 'library', library: [{ id: 'day', kind: 'image', source: 'url', url: 'https://example.com/day.jpg' }, { id: 'night', kind: 'image', source: 'url', url: 'https://example.com/night.jpg' }], schedule: { enabled: true, dayId: 'day', nightId: 'night', dayStart: 6, nightStart: 18 } };
+  assert.equal(scheduledWallpaperId(wallpaper, new Date('2026-12-25T12:00:00').getTime()), 'day');
+  assert.equal(scheduledWallpaperId(wallpaper, new Date('2026-12-25T22:00:00').getTime()), 'night');
+});
+
+test('theme scheduling, independent text color and custom CSS remain migration-safe', () => {
+  const theme = normalizeCustomTheme({ id: 'custom-safe', name: 'Safe', colors: { ...BUILTIN_THEMES[0].colors, gridText: '#abcdef' }, font: 'Georgia', customCss: '.icon-name { color: red; background-image: url(https://evil.example/x); }' });
+  assert.equal(theme.colors.gridText, '#abcdef');
+  assert.equal(theme.font, 'Georgia');
+  assert.equal(theme.customCss, '');
+  const old = normalizeCustomTheme({ id: 'custom-old', name: 'Old', colors: BUILTIN_THEMES[0].colors });
+  assert.equal(old.colors.gridText, old.colors.text);
+  const scheduled = { active: 'midnight', custom: [], schedule: { enabled: true, day: 'porcelain', night: 'midnight', dayStart: 6, nightStart: 18 } };
+  assert.equal(getActiveTheme(scheduled, new Date('2026-12-25T12:00:00').getTime()).id, 'porcelain');
 });

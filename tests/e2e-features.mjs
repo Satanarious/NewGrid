@@ -42,7 +42,7 @@ try {
   const extId = new URL(worker.url()).host;
   const sw = await worker.worker();
   await new Promise((r) => setTimeout(r, 1000));
-  await sw.evaluate(async () => { await chrome.storage.local.clear(); await chrome.storage.local.set({ 'newgrid-defaults-imported': true, 'newgrid-release-seen': { version: '1.1.0', seenAt: Date.now() } }); });
+  await sw.evaluate(async () => { await chrome.storage.local.clear(); await chrome.storage.local.set({ 'newgrid-defaults-imported': true, 'newgrid-release-seen': { version: '1.2.0', seenAt: Date.now() } }); });
   const stored = (key) => sw.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
 
   const page = await browser.newPage();

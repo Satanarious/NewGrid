@@ -36,6 +36,33 @@ export function availableTypes(engine) {
   return SEARCH_TYPES.filter((t) => engine.types && engine.types[t]);
 }
 
+export function normalizeBangs(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value.map((bang) => {
+    const rawTrigger = String(bang?.trigger || '').trim().toLowerCase().replace(/^!+/, '');
+    const trigger = rawTrigger.replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    if (trigger !== rawTrigger) return null;
+    const template = String(bang?.template || '').trim().slice(0, 2000);
+    if (!trigger || seen.has(trigger) || !isValidTemplate(template)) return null;
+    seen.add(trigger);
+    return { trigger, template };
+  }).filter(Boolean).slice(0, 50);
+}
+
+export function resolveBang(searchState, query) {
+  const match = String(query || '').trim().match(/^!([a-z0-9_-]+)(?:\s+(.*))?$/i);
+  if (!match) return null;
+  const bang = normalizeBangs(searchState?.bangs).find((item) => item.trigger === match[1].toLowerCase());
+  return bang ? { trigger: bang.trigger, query: match[2] || '', url: buildSearchUrl(bang.template, match[2] || '') } : null;
+}
+
+export function rememberSearch(searchState, query) {
+  const clean = String(query || '').trim().slice(0, 200);
+  const recent = [clean, ...(Array.isArray(searchState?.recent) ? searchState.recent : []).filter((item) => item !== clean)].filter(Boolean).slice(0, 10);
+  return { ...searchState, recent };
+}
+
 export function isValidTemplate(tpl) {
   if (!tpl || !tpl.includes('%s')) return false;
   try {

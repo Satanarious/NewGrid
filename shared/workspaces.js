@@ -2,6 +2,7 @@ import { DEFAULT_SEARCH } from './defaults.js';
 import { mergeSetting } from './settings.js';
 import { DEFAULT_THEME_STATE, normalizeThemeState } from './themes.js';
 import { DEFAULT_WALLPAPER, normalizeWallpaper } from './wallpaper.js';
+import { normalizeBangs } from './search.js';
 
 export const WORKSPACE_VERSION = 1;
 export const WORKSPACE_COLORS = ['#93baff', '#7dd3c0', '#f7b87c', '#e7a6d7', '#b7a3f7', '#a8c686'];
@@ -23,6 +24,8 @@ function rawSearch(value) {
   return {
     ...structuredClone(DEFAULT_SEARCH),
     ...input,
+    recent: Array.isArray(input.recent) ? input.recent.map((query) => String(query).trim().slice(0, 200)).filter(Boolean).slice(0, 10) : [],
+    bangs: normalizeBangs(input.bangs === undefined ? DEFAULT_SEARCH.bangs : input.bangs),
     searchEngine: { ...structuredClone(DEFAULT_SEARCH.searchEngine), ...(input.searchEngine || {}) },
   };
 }

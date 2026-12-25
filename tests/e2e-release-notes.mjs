@@ -1,4 +1,4 @@
-// Verifies the 1.1.0 release tour in a real Chromium extension profile.
+// Verifies the combined 1.2.0 + 1.1.0 release tour in a real Chromium extension profile.
 // Run: node tests/e2e-release-notes.mjs
 import puppeteer from 'puppeteer-core';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { RELEASE_VERSION, RELEASE_SEEN_KEY } from '../newtab/js/release-notes.js';
+import { RELEASE_VERSION, PREVIOUS_RELEASE_VERSION, RELEASE_SEEN_KEY } from '../newtab/js/release-notes.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const screenshots = join(root, 'screenshots');
@@ -25,14 +25,14 @@ try {
   const extensionId = new URL(worker.url()).host;
   const serviceWorker = await worker.worker();
   await pause(700);
-  await serviceWorker.evaluate(async ({ key, version }) => {
+  await serviceWorker.evaluate(async ({ key, previousVersion }) => {
     await chrome.storage.local.clear();
     await chrome.storage.local.set({
       'newgrid-defaults-imported': true,
       'store-site': { sites: [[{ id: 'siteId-existing', uuid: 'site-existing', name: 'Existing shortcut', target: 'https://example.com/', type: 'web', bgType: 'color', bgColor: '#4a90e2', bgText: 'E', updatetime: 1 }]] },
-      [key]: { version: '1.0.0', seenAt: 1 },
+      [key]: { version: previousVersion, seenAt: 1 },
     });
-  }, { key: RELEASE_SEEN_KEY, version: RELEASE_VERSION });
+  }, { key: RELEASE_SEEN_KEY, previousVersion: PREVIOUS_RELEASE_VERSION });
 
   const page = await browser.newPage();
   const errors = [];
@@ -43,14 +43,18 @@ try {
   await page.waitForSelector('#overlay-release.is-open', { visible: true, timeout: 10000 });
 
   const titles = await page.$$eval('.release-feature h4', (elements) => elements.map((element) => element.textContent));
-  assert.deepEqual(titles, ['Workspaces', 'Command palette', 'Later Shelf', 'Living wallpapers', 'Themes from your wallpaper', 'Private launch insights', 'Shareable boards']);
+  assert.deepEqual(titles, [
+    'Fluid grid rearranging', '19 cinematic page turns', 'Motion Lab', 'Power editing and Undo', 'Smarter search and commands', 'Recovery and tab sessions',
+    'Workspaces', 'Command palette', 'Later Shelf', 'Living wallpapers', 'Themes from your wallpaper', 'Private launch insights', 'Shareable boards',
+  ]);
+  assert.deepEqual(await page.$$eval('.release-group-head > span', (elements) => elements.map((element) => element.textContent)), [`New in ${RELEASE_VERSION}`, `Also in ${PREVIOUS_RELEASE_VERSION}`]);
   assert.equal(await page.$eval('#release-title', (element) => element.textContent.includes('new rhythm.')), true);
   const seen = await serviceWorker.evaluate(async (key) => (await chrome.storage.local.get(key))[key], RELEASE_SEEN_KEY);
   assert.equal(seen.version, RELEASE_VERSION);
   assert.ok(seen.seenAt > 1);
   assert.equal(await page.$eval('#site-items .icon-name', (element) => element.textContent), 'Existing shortcut');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'release-close');
-  console.log('ok   update opens the seven-feature tour and records the release once');
+  console.log('ok   update opens the combined 13-highlight tour and records the release once');
 
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'release-done');
@@ -71,14 +75,21 @@ try {
   await serviceWorker.evaluate(async (key) => chrome.storage.local.remove(key), RELEASE_SEEN_KEY);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#overlay-release.is-open', { visible: true });
+  assert.equal(await page.$$eval('.release-feature', (features) => features.length), 13, 'first install receives both releases');
   await pause(800);
-  const desktopFit = await page.$eval('.release-features', (list) => {
-    const last = list.lastElementChild.getBoundingClientRect();
+  const desktopScroll = await page.$eval('.release-features', (list) => ({ scrollHeight: list.scrollHeight, clientHeight: list.clientHeight }));
+  assert.ok(desktopScroll.scrollHeight > desktopScroll.clientHeight, 'combined tour should have a scrollable feature canvas');
+  await page.$eval('.release-features', (list) => { list.scrollTop = list.scrollHeight; });
+  await pause(150);
+  const previousReachable = await page.$eval('.release-features', (list) => {
+    const last = list.querySelector('.release-group.previous .release-feature:last-child').getBoundingClientRect();
     const bounds = list.getBoundingClientRect();
-    return { fits: last.bottom <= bounds.bottom + 1, lastBottom: last.bottom, listBottom: bounds.bottom, scrollHeight: list.scrollHeight, clientHeight: list.clientHeight };
+    return last.bottom <= bounds.bottom + 1;
   });
-  assert.equal(desktopFit.fits, true, `all seven features should fit at the desktop release size: ${JSON.stringify(desktopFit)}`);
-  await page.screenshot({ path: join(screenshots, 'release-1.1-desktop.png') });
+  assert.equal(previousReachable, true, 'the final 1.1.0 feature is reachable on desktop');
+  await page.$eval('.release-features', (list) => { list.scrollTop = 0; });
+  await pause(100);
+  await page.screenshot({ path: join(screenshots, `release-${RELEASE_VERSION}-desktop.png`) });
 
   await page.setViewport({ width: 390, height: 780 });
   await pause(250);
@@ -91,7 +102,7 @@ try {
   await pause(150);
   assert.ok(await page.$eval('.release-features', (element) => element.scrollTop) > 0, 'mobile feature list should scroll');
   await page.$eval('.release-features', (element) => { element.scrollTop = 0; });
-  await page.screenshot({ path: join(screenshots, 'release-1.1-mobile.png') });
+  await page.screenshot({ path: join(screenshots, `release-${RELEASE_VERSION}-mobile.png`) });
   await page.click('#release-done');
   await page.waitForFunction(() => document.getElementById('overlay-release').classList.contains('hide'));
   console.log('ok   desktop and mobile layouts fit, scroll, and dismiss through the CTA');

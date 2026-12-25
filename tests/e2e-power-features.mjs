@@ -52,7 +52,7 @@ try {
       'store-search': { searchEngine: { custom: [], addList: [], current: 'google' }, version: 1 },
       'store-wallpaper': { mode: 'color', color: '#123456', library: [], index: 0, switchType: 'none', lastSwitch: 0 },
       'store-theme': { active: 'custom-legacy', custom: [custom] },
-      'newgrid-release-seen': { version: '1.1.0', seenAt: Date.now() },
+      'newgrid-release-seen': { version: '1.2.0', seenAt: Date.now() },
     });
   });
   const stored = (key) => sw.evaluate(async (name) => (await chrome.storage.local.get(name))[name], key);
@@ -138,7 +138,7 @@ try {
     await page.waitForSelector('#theme-builder[open]');
     assert.equal(await page.$eval('[name="themeName"]', (element) => element.value), 'Wallpaper Dark');
     await page.click('#theme-save');
-    await pause(400);
+    await page.waitForFunction(async () => (await chrome.storage.local.get('store-theme'))['store-theme'].custom.length === 2);
     assert.equal((await stored('store-theme')).custom.length, 2);
     await page.click('#wp-living');
     await page.waitForFunction(() => document.body.dataset.living === 'drift');
@@ -187,6 +187,8 @@ try {
     });
     const input = await page.$('#import-file');
     await input.uploadFile(backupPath);
+    await page.waitForSelector('#import-preview:not(.hide)');
+    await page.click('#import-apply');
     await acceptDialog(page);
     await acceptDialog(page);
     await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 }).catch(() => {});
@@ -203,6 +205,8 @@ try {
     const before = (await stored('store-site')).sites.flat().length;
     const input = await page.$('#import-file');
     await input.uploadFile(backupPath);
+    await page.waitForSelector('#import-preview:not(.hide)');
+    await page.click('#import-apply');
     await acceptDialog(page);
     await page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 10000 }).catch(() => {});
     await page.waitForSelector('#site-items .icon');

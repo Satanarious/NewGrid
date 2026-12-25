@@ -66,8 +66,26 @@ export function summarizeInsights(value, pages, workspaceId = null) {
     const key = dayKey(date.getTime());
     return { day: key, count: state.daily[key] || 0 };
   });
+  const previousDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (13 - index));
+    return state.daily[dayKey(date.getTime())] || 0;
+  });
+  const week = days.reduce((sum, day) => sum + day.count, 0);
+  const previousWeek = previousDays.reduce((sum, count) => sum + count, 0);
+  const trend = previousWeek ? Math.round((week - previousWeek) / previousWeek * 100) : (week ? 100 : 0);
   const current = workspaceId ? state.byWorkspace[workspaceId]?.count || 0 : state.totalLaunches;
-  return { total: state.totalLaunches, current, mostUsed, neglected, workspaces, days };
+  return { total: state.totalLaunches, current, mostUsed, neglected, workspaces, days, week, previousWeek, trend };
+}
+
+export function smartShortcuts(value, pages, limit = 18) {
+  const usage = summarizeInsights(value, pages);
+  return allSites(pages)
+    .filter((item) => (value?.bySite?.[item.uuid]?.count || 0) > 0)
+    .sort((a, b) => (value.bySite[b.uuid]?.count || 0) - (value.bySite[a.uuid]?.count || 0)
+      || (value.bySite[b.uuid]?.lastLaunchedAt || 0) - (value.bySite[a.uuid]?.lastLaunchedAt || 0))
+    .slice(0, limit)
+    .map((item) => ({ ...item, smartSource: true, usageCount: usage.mostUsed.find((entry) => entry.uuid === item.uuid)?.count || value.bySite[item.uuid].count }));
 }
 
 export function mergeInsights(current, incoming) {

@@ -1,4 +1,5 @@
 import { state, saveWallpaper } from './context.js';
+import { scheduledWallpaperId } from '../../shared/wallpaper.js';
 import { $, toast, normalizeUrl } from '../../shared/util.js';
 import { putBlob, getBlob, deleteBlob } from '../../shared/blobstore.js';
 
@@ -13,11 +14,13 @@ let renderToken = 0;
 export function currentWallpaper() {
   const wp = state.wallpaper;
   if (wp.mode !== 'library' || !wp.library.length) return null;
-  return wp.library[wp.index % wp.library.length] || wp.library[0];
+  const scheduledId = scheduledWallpaperId(wp);
+  return wp.library.find((item) => item.id === scheduledId) || wp.library[wp.index % wp.library.length] || wp.library[0];
 }
 
 export async function sourceFor(item) {
   if (item.source === 'url') return item.url;
+  if (item.source === 'embedded') return item.dataUrl || null;
   if (!objectUrls.has(item.id)) {
     const blob = await getBlob(item.key);
     if (!blob) return null;
@@ -26,17 +29,26 @@ export async function sourceFor(item) {
   return objectUrls.get(item.id);
 }
 
+function shouldPauseVideo() {
+  return document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches || state.setting?.motion?.lowPower;
+}
+
 export function initWallpaper() {
   const video = $('#wp-video');
   const img = $('#wp-img');
   const onError = () => toast('Could not load this wallpaper');
   video.addEventListener('error', onError);
   img.addEventListener('error', onError);
-  // Pause videos while the tab is hidden so a background new tab costs nothing.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) video.pause();
+  const syncPlayback = () => {
+    if (shouldPauseVideo()) video.pause();
     else if (video.getAttribute('src')) video.play().catch(() => {});
-  });
+  };
+  document.addEventListener('visibilitychange', syncPlayback);
+  document.addEventListener('newgrid-video-playback', syncPlayback);
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncPlayback);
+  setInterval(() => {
+    if (state.wallpaper?.schedule?.enabled) renderWallpaper();
+  }, 60000);
 }
 
 export async function renderWallpaper() {
@@ -47,6 +59,11 @@ export async function renderWallpaper() {
   const video = $('#wp-video');
   wrap.style.backgroundColor = wp.color || '#2d3142';
   const item = currentWallpaper();
+  for (const element of [img, video]) {
+    element.style.setProperty('--wp-fx', `${item?.fx ?? 50}%`);
+    element.style.setProperty('--wp-fy', `${item?.fy ?? 50}%`);
+    element.style.setProperty('--wp-zoom', item?.zoom || 1);
+  }
   wrap.classList.remove('show-img', 'show-video');
   if (!item) {
     video.pause();
@@ -63,7 +80,8 @@ export async function renderWallpaper() {
       video.load();
     }
     wrap.classList.add('show-video');
-    video.play().catch(() => {});
+    if (shouldPauseVideo()) video.pause();
+    else video.play().catch(() => {});
   } else {
     video.pause();
     video.removeAttribute('src');

@@ -69,7 +69,7 @@ try {
       'store-theme': { active: 'midnight', custom: [] },
       'store-search': { searchEngine: { custom: [], addList: [], current: 'google' }, version: 1 },
       'newgrid-defaults-imported': true,
-      'newgrid-release-seen': { version: '1.1.0', seenAt: Date.now() },
+      'newgrid-release-seen': { version: '1.2.0', seenAt: Date.now() },
     });
   }, starter.data, wallpaper);
 
